@@ -305,10 +305,19 @@
   white-space: nowrap;
 }
 
+.participantCellInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
 .participantIdentity {
   display: flex;
   align-items: center;
   gap: 0.85rem;
+  min-width: 0;
 }
 
 .avatar {
@@ -329,6 +338,16 @@
   display: flex;
   flex-direction: column;
   line-height: 1.3;
+  min-width: 0;
+}
+
+.mobileExpandButton {
+  display: none;
+}
+
+.mobileExpandChevron {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
 }
 
 .memberNameRow {
@@ -553,6 +572,7 @@
 .clearButton:focus-visible,
 .addButton:focus-visible,
 .iconActionButton:focus-visible,
+.mobileExpandButton:focus-visible,
 .drawerCloseButton:focus-visible,
 .input:focus-visible,
 .select:focus-visible,
@@ -1278,12 +1298,43 @@
   }
 
   .table tbody th {
-    position: sticky;
-    inset-block-start: 0;
-    z-index: 2;
+    position: relative;
     background-color: var(--surface-subtle-alt);
     border-block-end: 1px solid var(--border-soft);
     padding: 0.9rem 1rem;
+  }
+
+  .mobileExpandButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .mobileExpandButton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .mobileExpandButton[aria-expanded="true"] .mobileExpandChevron {
+    transform: rotate(180deg);
+  }
+
+  .table tbody tr[data-expanded="false"] th {
+    background-color: var(--surface-card);
+    border-block-end: 0;
+  }
+
+  .table tbody tr[data-expanded="false"] td {
+    display: none;
   }
 
   .table tbody td {
@@ -1331,6 +1382,12 @@
     background: transparent;
     max-block-size: none;
     overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobileExpandChevron {
+    transition: none;
   }
 }
 
