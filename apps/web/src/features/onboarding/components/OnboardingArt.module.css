@@ -1,0 +1,92 @@
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  pointer-events: none;
+}
+
+.halo {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: min(94cqw, 94cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(79, 124, 255, 0.3), rgba(79, 124, 255, 0.06) 62%, transparent 72%),
+    rgba(244, 241, 236, 0.035);
+  transform: translate(-50%, -50%);
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.scene[data-active="true"] {
+  opacity: 1;
+  transition-delay: 0.08s;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.main {
+  filter: drop-shadow(0 22px 26px rgba(0, 0, 0, 0.38));
+}
+
+.floats {
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.3));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene[data-active="true"] .main {
+    animation:
+      settle 0.75s cubic-bezier(0.16, 1, 0.3, 1) both,
+      driftMain 6s 0.75s ease-in-out infinite alternate;
+  }
+
+  .scene[data-active="true"] .floats {
+    animation:
+      scatter 0.95s 0.06s cubic-bezier(0.16, 1, 0.3, 1) both,
+      driftFloats 4.6s 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: translateY(9%) scale(0.86) rotate(-6deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes scatter {
+  from {
+    transform: scale(0.62) rotate(10deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes driftMain {
+  to {
+    transform: translateY(-2.2%) rotate(1.2deg);
+  }
+}
+
+@keyframes driftFloats {
+  to {
+    transform: translateY(2.4%) rotate(-2.4deg) scale(1.02);
+  }
+}

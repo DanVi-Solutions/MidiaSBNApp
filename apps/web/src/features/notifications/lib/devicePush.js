@@ -39,6 +39,10 @@ export function isDevicePushSupported() {
   );
 }
 
+export function isPushPermissionUndecided() {
+  return isDevicePushSupported() && Notification.permission === "default";
+}
+
 function isAppleMobile() {
   const isIosDevice = /iPad|iPhone|iPod/.test(navigator.userAgent);
   const isIpadOs =

@@ -48,10 +48,10 @@ const SHORT_MONTH_LABELS_PT = [
 ];
 
 const SERIES_COLORS = [
-  "#e8452b",
+  "#4f7cff",
   "#75ccfc",
   "#ccaafc",
-  "#ffb66b",
+  "#ffd95e",
   "#f57ea1",
   "#85e3c1",
 ];
@@ -628,7 +628,7 @@ export function computeMemberReport({
       meta: "Disponibilidade semanal",
       valueText: `${morningDays}/7 dias`,
       percent: Math.round((morningDays / 7) * 100),
-      color: "#e8452b",
+      color: "#4f7cff",
     },
     {
       id: "afternoon",

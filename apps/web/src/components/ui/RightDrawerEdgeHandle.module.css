@@ -55,6 +55,14 @@
   outline-offset: 2px;
 }
 
+.edgeHandleDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.22);
+}
+
 .edgeHandleArrow {
   flex-shrink: 0;
   transition: transform 0.16s ease;

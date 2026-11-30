@@ -103,9 +103,9 @@
 }
 
 .cardActive {
-  border-color: var(--warm-border-alt);
+  border-color: var(--highlight-border-alt);
   box-shadow:
-    0 0 0 1px rgba(244, 84, 58, 0.25),
+    0 0 0 1px rgba(79, 124, 255, 0.25),
     var(--shadow-card);
 }
 
@@ -231,7 +231,7 @@
   width: 20px;
   height: 20px;
   border-radius: 999px;
-  background-color: rgba(245, 158, 11, 0.24);
+  background-color: rgba(234, 179, 8, 0.24);
 }
 
 .pendingIndicator::after {
@@ -239,7 +239,7 @@
   width: 9px;
   height: 9px;
   border-radius: 999px;
-  background-color: #f59e0b;
+  background-color: #eab308;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -256,11 +256,11 @@
   0%,
   100% {
     transform: scale(1);
-    background-color: rgba(245, 158, 11, 0.24);
+    background-color: rgba(234, 179, 8, 0.24);
   }
   50% {
     transform: scale(1.22);
-    background-color: rgba(245, 158, 11, 0.42);
+    background-color: rgba(234, 179, 8, 0.42);
   }
 }
 

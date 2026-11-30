@@ -30,7 +30,7 @@ export const REPORTS_BY_SCOPE = {
       { month: "Jun", value: 92, highlight: true },
     ],
     areaCoverage: [
-      { id: "projecao", name: "Projeção", coverage: 96, color: "#e8452b" },
+      { id: "projecao", name: "Projeção", coverage: 96, color: "#4f7cff" },
       {
         id: "transmissao",
         name: "Transmissão / Live",
@@ -38,7 +38,7 @@ export const REPORTS_BY_SCOPE = {
         color: "#75ccfc",
       },
       { id: "fotografia", name: "Fotografia", coverage: 82, color: "#ccaafc" },
-      { id: "som", name: "Som", coverage: 91, color: "#ffb66b" },
+      { id: "som", name: "Som", coverage: 91, color: "#ffd95e" },
       {
         id: "social",
         name: "Social Media",
@@ -64,7 +64,7 @@ export const REPORTS_BY_SCOPE = {
       { month: "Jun", value: 96, highlight: true },
     ],
     areaCoverage: [
-      { id: "projecao", name: "Projeção", coverage: 96, color: "#e8452b" },
+      { id: "projecao", name: "Projeção", coverage: 96, color: "#4f7cff" },
     ],
   },
   "min-transmissao": {
@@ -129,7 +129,7 @@ export const REPORTS_BY_SCOPE = {
       { month: "Jun", value: 93, highlight: true },
     ],
     areaCoverage: [
-      { id: "som", name: "Som", coverage: 91, color: "#ffb66b" },
+      { id: "som", name: "Som", coverage: 91, color: "#ffd95e" },
     ],
   },
   "min-social": {

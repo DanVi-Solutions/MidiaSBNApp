@@ -75,7 +75,7 @@
 }
 
 .publishAllButton {
-  border: 1px solid var(--warm-border);
+  border: 1px solid var(--highlight-border);
   background-color: var(--surface-card);
   color: var(--ink-primary);
 }
@@ -291,7 +291,7 @@
   height: 20px;
   flex-shrink: 0;
   border-radius: 999px;
-  background-color: rgba(245, 158, 11, 0.24);
+  background-color: rgba(234, 179, 8, 0.24);
 }
 
 .attentionIndicator::after {
@@ -299,7 +299,7 @@
   width: 9px;
   height: 9px;
   border-radius: 999px;
-  background-color: #f59e0b;
+  background-color: #eab308;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -316,11 +316,11 @@
   0%,
   100% {
     transform: scale(1);
-    background-color: rgba(245, 158, 11, 0.24);
+    background-color: rgba(234, 179, 8, 0.24);
   }
   50% {
     transform: scale(1.22);
-    background-color: rgba(245, 158, 11, 0.42);
+    background-color: rgba(234, 179, 8, 0.42);
   }
 }
 
@@ -406,7 +406,7 @@
   display: grid;
   grid-template-columns: 1fr;
   background-color: var(--surface-card);
-  border: 1px solid var(--warm-border);
+  border: 1px solid var(--highlight-border);
   border-radius: 16px;
   overflow: hidden;
   box-shadow: var(--shadow-card);
@@ -813,9 +813,9 @@
 }
 
 .eventCardAssigned {
-  border-color: var(--warm-card-border);
-  background-color: var(--warm-card-bg);
-  box-shadow: 0 2px 12px rgba(107, 30, 18, 0.05);
+  border-color: var(--highlight-card-border);
+  background-color: var(--highlight-card-bg);
+  box-shadow: 0 2px 12px rgba(31, 58, 148, 0.05);
 }
 
 .eventCardDraft {
@@ -1724,7 +1724,7 @@
   flex-direction: column;
   gap: 0.35rem;
   padding: 1rem 1.1rem;
-  border: 1px solid var(--warm-border-light);
+  border: 1px solid var(--highlight-border-light);
   border-radius: 12px;
   background-color: var(--accent-tint);
 }
@@ -2655,7 +2655,7 @@
   flex-direction: column;
   gap: 0.4rem;
   padding-block-start: 0.75rem;
-  border-block-start: 1px solid var(--warm-border-divider);
+  border-block-start: 1px solid var(--highlight-border-divider);
 }
 
 .memberAvailabilityTag {

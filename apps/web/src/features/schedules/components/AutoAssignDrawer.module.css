@@ -73,7 +73,7 @@
 
 .scheduleRowSelected {
   border-color: var(--accent-border-strong);
-  background-color: var(--warm-tint);
+  background-color: var(--highlight-tint);
 }
 
 .scheduleMain {

@@ -149,7 +149,7 @@
 
 .worshipOptionSelected {
   border-color: var(--ink-primary);
-  background-color: var(--warm-tint);
+  background-color: var(--highlight-tint);
 }
 
 .worshipOptionDay {
@@ -363,8 +363,8 @@
   }
 
   .slotControlAvailable {
-    border-color: var(--warm-pill-border);
-    background-color: var(--warm-pill-bg);
+    border-color: var(--highlight-pill-border);
+    background-color: var(--highlight-pill-bg);
   }
 
   .slotControlUnavailable {
@@ -660,7 +660,7 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.7rem 0.95rem;
-  border: 1px solid var(--warm-border-soft);
+  border: 1px solid var(--highlight-border-soft);
   border-radius: 10px;
   background-color: var(--accent-soft);
   color: var(--accent-ink);
@@ -818,7 +818,7 @@
 
 .exceptionItemEditing {
   border-color: var(--accent-border);
-  background-color: var(--accent-tint-warm);
+  background-color: var(--accent-tint-alt);
 }
 
 .exceptionMain {
