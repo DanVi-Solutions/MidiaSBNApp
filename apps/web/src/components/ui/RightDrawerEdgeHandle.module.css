@@ -22,10 +22,8 @@
   inset-inline-end: 0;
   transform: translateY(-50%);
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
   min-width: 34px;
   min-height: 68px;
   padding: 0.65rem 0.4rem 0.65rem 0.5rem;

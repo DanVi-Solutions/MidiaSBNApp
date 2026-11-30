@@ -111,7 +111,6 @@ export function RightDrawerEdgeHandle() {
         onPointerEnter={handlePointerEnter}
         onClick={handleExpandClick}
       >
-        <span className={styles.edgeHandleDot} aria-hidden="true" />
         <ChevronLeftIcon className={styles.edgeHandleArrow} />
       </button>
     </div>

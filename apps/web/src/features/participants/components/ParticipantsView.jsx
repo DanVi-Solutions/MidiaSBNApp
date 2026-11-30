@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import {
   AlertTriangleIcon,
   CheckIcon,
+  ChevronDownIcon,
   CloseIcon,
   CopyIcon,
   PencilIcon,
@@ -173,6 +174,14 @@ export function ParticipantsView() {
   const [isConfirmingAction, setIsConfirmingAction] = useState(false);
   const [copiedParticipantId, setCopiedParticipantId] = useState("");
   const [copyingParticipantId, setCopyingParticipantId] = useState("");
+  const [expandedParticipantIds, setExpandedParticipantIds] = useState({});
+
+  const toggleParticipantExpanded = (participantId) => {
+    setExpandedParticipantIds((prev) => ({
+      ...prev,
+      [participantId]: !prev[participantId],
+    }));
+  };
 
   const canViewList = canListCredentials(currentUser);
   const canCreate = canCreateCredential(currentUser);
@@ -738,29 +747,52 @@ export function ParticipantsView() {
                       ? styles.statusPillRecovering
                       : "";
 
+                const isExpanded = Boolean(expandedParticipantIds[person.id]);
+
                 return (
-                  <tr key={person.id}>
+                  <tr
+                    key={person.id}
+                    data-expanded={isExpanded ? "true" : "false"}
+                  >
                     <th scope="row" className={styles.participantCell}>
-                      <div className={styles.participantIdentity}>
-                        <span className={styles.avatar} aria-hidden="true">
-                          {person.initials}
-                        </span>
-                        <div className={styles.identityText}>
-                          <span className={styles.memberNameRow}>
-                            <span className={styles.memberName}>
-                              {person.name}
+                      <div className={styles.participantCellInner}>
+                        <div className={styles.participantIdentity}>
+                          <span className={styles.avatar} aria-hidden="true">
+                            {person.initials}
+                          </span>
+                          <div className={styles.identityText}>
+                            <span className={styles.memberNameRow}>
+                              <span className={styles.memberName}>
+                                {person.name}
+                              </span>
+                              {isSelf && (
+                                <span className={styles.selfBadge}>Você</span>
+                              )}
                             </span>
-                            {isSelf && (
-                              <span className={styles.selfBadge}>Você</span>
-                            )}
-                          </span>
-                          <span className={styles.memberHandle}>
-                            {person.handle ||
-                              (showStatusColumn && isPending
-                                ? "Aguardando 1º acesso"
-                                : "Sem apelido")}
-                          </span>
+                            <span className={styles.memberHandle}>
+                              {person.handle ||
+                                (showStatusColumn && isPending
+                                  ? "Aguardando 1º acesso"
+                                  : "Sem apelido")}
+                            </span>
+                          </div>
                         </div>
+
+                        <button
+                          type="button"
+                          className={styles.mobileExpandButton}
+                          aria-expanded={isExpanded}
+                          aria-label={
+                            isExpanded
+                              ? `Recolher detalhes de ${person.name}`
+                              : `Expandir detalhes de ${person.name}`
+                          }
+                          onClick={() => toggleParticipantExpanded(person.id)}
+                        >
+                          <ChevronDownIcon
+                            className={styles.mobileExpandChevron}
+                          />
+                        </button>
                       </div>
                     </th>
 
