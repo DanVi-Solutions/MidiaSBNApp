@@ -455,6 +455,7 @@ export function AgendaView() {
   };
 
   const openExport = () => {
+    if (!canEdit) return;
     openWorkspaceDrawer("agenda-export", {
       events,
       monthOptions,
@@ -600,18 +601,16 @@ export function AgendaView() {
           </p>
         </div>
 
-        {agendaWindow && (
+        {canEdit && (
           <div className={styles.headerActions}>
-            {canEdit && (
-              <button
-                type="button"
-                className={styles.createButton}
-                onClick={openCreate}
-              >
-                <PlusIcon />
-                <span>Novo evento</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className={styles.createButton}
+              onClick={openCreate}
+            >
+              <PlusIcon />
+              <span>Novo evento</span>
+            </button>
             <button
               type="button"
               className={styles.exportButton}
