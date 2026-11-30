@@ -553,12 +553,12 @@
 }
 
 .coverageProgress::-webkit-progress-value {
-  background: var(--progress-bar-fill, #e8452b);
+  background: var(--progress-bar-fill, var(--accent));
   border-radius: var(--progress-bar-radius);
 }
 
 .coverageProgress::-moz-progress-bar {
-  background: var(--progress-bar-fill, #e8452b);
+  background: var(--progress-bar-fill, var(--accent));
   border-radius: var(--progress-bar-radius);
 }
 

@@ -1,0 +1,365 @@
+@property --splash-hole {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.splash {
+  --logo-width: min(400px, 64vw);
+  --slit-x: calc(50vw - var(--logo-width) * 0.0073);
+  --slit-y: calc(50dvh + var(--logo-width) * 0.0175);
+  --reach: 76vmax;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: none;
+  background-color: #1a1a1f;
+  color: #f4f1ec;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+:root[data-splash="play"] .splash,
+:root[data-splash="leave"] .splash {
+  display: block;
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--slit-x) var(--slit-y),
+    rgba(79, 124, 255, 0.16),
+    transparent min(440px, 70vw)
+  );
+}
+
+.logo {
+  position: absolute;
+  inset-block-start: calc(50dvh - var(--logo-width) * 0.2208);
+  inset-inline-start: calc(50vw - var(--logo-width) / 2);
+  width: var(--logo-width);
+  height: auto;
+  overflow: visible;
+  fill: currentColor;
+  fill-rule: evenodd;
+}
+
+.beam,
+.spark {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.accent {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.beam {
+  transform: scaleX(0);
+}
+
+.wave {
+  position: absolute;
+  inset: 0;
+  background-color: var(--accent);
+  clip-path: circle(0px at var(--slit-x) var(--slit-y));
+}
+
+.loader {
+  position: absolute;
+  inset-block-start: calc(50dvh + var(--logo-width) * 0.28);
+  inset-inline-start: calc(50vw - 28px);
+  width: 56px;
+  height: 3px;
+  border-radius: 999px;
+  background-color: rgba(244, 241, 236, 0.14);
+  overflow: hidden;
+  opacity: 0;
+}
+
+.loader::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: inherit;
+  background-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .glow {
+    animation: fadeIn 1.1s 0.45s ease both;
+  }
+
+  .spark {
+    animation: sparkPlay 0.75s var(--ease-out) both;
+  }
+
+  .beam {
+    animation:
+      beamOpen 0.5s 0.28s var(--ease-out) both,
+      beamClose 0.6s 1.15s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  }
+
+  .upper {
+    animation: riseFromSlit 0.85s calc(0.5s + var(--i) * 0.07s) var(--ease-out) both;
+  }
+
+  .lower {
+    animation: fallFromSlit 0.85s calc(0.56s + var(--i) * 0.07s) var(--ease-out) both;
+  }
+
+  .letter {
+    animation: letterIn 0.42s calc(1.18s + var(--i) * 0.04s) var(--ease-out) both;
+  }
+
+  .accent {
+    animation: accentLand 0.75s 1.2s linear both;
+  }
+
+  .loader {
+    animation: fadeIn 0.4s 2.6s ease both;
+  }
+
+  .loader::after {
+    animation: loaderSlide 1.1s ease-in-out infinite;
+  }
+
+  :root[data-splash="leave"] .splash {
+    mask-image: radial-gradient(
+      circle at var(--slit-x) var(--slit-y),
+      transparent var(--splash-hole),
+      #000 calc(var(--splash-hole) + 1px)
+    );
+    animation: openHole 0.62s 0.6s cubic-bezier(0.6, 0, 0.3, 1) both;
+  }
+
+  :root[data-splash="leave"] .upper {
+    animation: sinkIntoSlit 0.36s calc((4 - var(--i)) * 0.025s) var(--ease-in) both;
+  }
+
+  :root[data-splash="leave"] .lower {
+    animation: climbIntoSlit 0.36s calc((4 - var(--i)) * 0.025s) var(--ease-in) both;
+  }
+
+  :root[data-splash="leave"] .letter {
+    animation: fadeOut 0.22s ease both;
+  }
+
+  :root[data-splash="leave"] .beam {
+    animation: none;
+  }
+
+  :root[data-splash="leave"] .accent {
+    animation: accentFall 0.46s cubic-bezier(0.5, 0, 0.75, 0) both;
+  }
+
+  :root[data-splash="leave"] .spark {
+    animation: sparkReturn 0.3s 0.34s var(--ease-out) both;
+  }
+
+  :root[data-splash="leave"] .glow,
+  :root[data-splash="leave"] .loader {
+    animation: fadeOut 0.3s ease both;
+  }
+
+  :root[data-splash="leave"] .wave {
+    animation: waveOut 0.62s 0.46s cubic-bezier(0.6, 0, 0.3, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spark {
+    opacity: 0;
+  }
+
+  .logo {
+    animation: fadeIn 0.9s ease both;
+  }
+
+  :root[data-splash="leave"] .splash {
+    animation: fadeOut 0.35s ease both;
+  }
+
+  :root[data-splash="leave"] .logo {
+    animation: none;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sparkPlay {
+  0% {
+    transform: scale(0);
+  }
+  45% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes sparkReturn {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 1;
+  }
+}
+
+@keyframes beamOpen {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes beamClose {
+  from {
+    transform: scaleX(1);
+    transform-origin: right;
+  }
+  to {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+}
+
+@keyframes riseFromSlit {
+  from {
+    transform: translateY(80px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes fallFromSlit {
+  from {
+    transform: translateY(-60px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes sinkIntoSlit {
+  to {
+    transform: translateY(80px);
+  }
+}
+
+@keyframes climbIntoSlit {
+  to {
+    transform: translateY(-60px);
+  }
+}
+
+@keyframes letterIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes accentLand {
+  0% {
+    opacity: 0;
+    fill: var(--accent);
+    transform: translate(34px, -78px) rotate(38deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  25% {
+    opacity: 1;
+  }
+  52% {
+    fill: var(--accent);
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  68% {
+    transform: translateY(-9px) rotate(-5deg);
+    animation-timing-function: ease-in;
+  }
+  84% {
+    fill: var(--accent);
+    transform: none;
+  }
+  100% {
+    fill: currentColor;
+    transform: none;
+  }
+}
+
+@keyframes accentFall {
+  0% {
+    transform: none;
+  }
+  35% {
+    fill: var(--accent);
+    transform: translate(10px, -16px) rotate(-12deg);
+  }
+  100% {
+    fill: var(--accent);
+    transform: translate(53px, 108px) rotate(80deg) scale(0.25);
+  }
+}
+
+@keyframes waveOut {
+  from {
+    clip-path: circle(0px at var(--slit-x) var(--slit-y));
+  }
+  to {
+    clip-path: circle(var(--reach) at var(--slit-x) var(--slit-y));
+  }
+}
+
+@keyframes openHole {
+  from {
+    --splash-hole: 0px;
+  }
+  to {
+    --splash-hole: 76vmax;
+  }
+}
+
+@keyframes loaderSlide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}

@@ -47,7 +47,14 @@ import {
   reconnectDevicePush,
   registerServiceWorker,
 } from "@/features/notifications/lib/devicePush";
-import { WelcomeOnboarding } from "@/features/onboarding/components/WelcomeOnboarding";
+import {
+  ONBOARDING_MODE,
+  WelcomeOnboarding,
+} from "@/features/onboarding/components/WelcomeOnboarding";
+import {
+  rememberDeviceOnboarding,
+  shouldOfferDeviceOnboarding,
+} from "@/features/onboarding/lib/deviceOnboarding";
 import {
   forgetWelcomeOnboarding,
   hasPendingWelcomeOnboarding,
@@ -65,6 +72,7 @@ import {
   subscribeMaintenance,
   subscribeUnauthorized,
 } from "@/lib/apiClient";
+import { markAppReady, whenSplashDone } from "@/lib/brandSplash";
 import { dismissHiddenModalDialogs } from "@/lib/rightDrawer";
 import {
   canListCredentials,
@@ -337,7 +345,7 @@ export function PrivateShell({ children }) {
   const [demandsVersion, setDemandsVersion] = useState(0);
   const [syncVersion, setSyncVersion] = useState(0);
   const [workspaceCodeModal, setWorkspaceCodeModal] = useState(null);
-  const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
+  const [onboardingMode, setOnboardingMode] = useState(null);
   const [activeMinistry, setActiveMinistry] = useState(ACTIVE_MINISTRY);
   const [departments, setDepartments] = useState([]);
   const [participants, setParticipants] = useState([]);
@@ -1105,15 +1113,36 @@ export function PrivateShell({ children }) {
     registerServiceWorker();
     if (!currentUserIsAdmin) reconnectDevicePush();
 
-    if (!hasPendingWelcomeOnboarding(deviceUserId)) return undefined;
-    const openWelcome = window.setTimeout(() => setIsWelcomeOpen(true), 300);
-    return () => window.clearTimeout(openWelcome);
+    let isCurrent = true;
+    let openOnboarding = 0;
+    const findPendingOnboarding = async () => {
+      if (hasPendingWelcomeOnboarding(deviceUserId)) {
+        return ONBOARDING_MODE.FIRST_ACCESS;
+      }
+      if (currentUserIsAdmin) return null;
+      return (await shouldOfferDeviceOnboarding(deviceUserId))
+        ? ONBOARDING_MODE.NEW_DEVICE
+        : null;
+    };
+    Promise.all([findPendingOnboarding(), whenSplashDone()]).then(([mode]) => {
+      if (!isCurrent || !mode) return;
+      openOnboarding = window.setTimeout(() => setOnboardingMode(mode), 300);
+    });
+    return () => {
+      isCurrent = false;
+      window.clearTimeout(openOnboarding);
+    };
   }, [currentUserIsAdmin, deviceUserId, isAuthenticated]);
 
-  const closeWelcome = useCallback(() => {
+  useEffect(() => {
+    if (isAuthenticated) markAppReady();
+  }, [isAuthenticated]);
+
+  const closeOnboarding = useCallback(() => {
     forgetWelcomeOnboarding();
-    setIsWelcomeOpen(false);
-  }, []);
+    rememberDeviceOnboarding(deviceUserId);
+    setOnboardingMode(null);
+  }, [deviceUserId]);
 
   const openWorkspaceDrawer = useCallback(
     (type, payload = {}) => {
@@ -1529,8 +1558,12 @@ export function PrivateShell({ children }) {
         modalState={workspaceCodeModal}
         onClose={closeWorkspaceCodeModal}
       />
-      {isWelcomeOpen && (
-        <WelcomeOnboarding user={currentUser} onFinish={closeWelcome} />
+      {onboardingMode && (
+        <WelcomeOnboarding
+          user={currentUser}
+          mode={onboardingMode}
+          onFinish={closeOnboarding}
+        />
       )}
     </PrivateWorkspaceContext.Provider>
   );

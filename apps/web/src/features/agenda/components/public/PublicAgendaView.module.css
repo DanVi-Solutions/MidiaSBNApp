@@ -8,9 +8,9 @@
   --mist: #b5afc4;
   --mist-dim: #8b8599;
   --blue: #4f7cff;
-  --ember: #f4543a;
+  --sky: #3ec5ff;
   --rose: #ff5fa2;
-  --glow-gradient: linear-gradient(100deg, var(--blue) 0%, #8f6bff 30%, var(--ember) 62%, var(--rose) 100%);
+  --glow-gradient: linear-gradient(100deg, var(--sky) 0%, var(--blue) 34%, #8f6bff 66%, var(--rose) 100%);
   --display: var(--font-agenda-display), var(--font-geist-sans), system-ui, sans-serif;
   --topbar-height: 4.5rem;
 
@@ -60,7 +60,7 @@
   inset-inline-end: -18vmax;
   width: 46vmax;
   height: 46vmax;
-  background: radial-gradient(circle, var(--ember) 0%, #ff7a45 55%, transparent 72%);
+  background: radial-gradient(circle, var(--sky) 0%, #2f9bff 55%, transparent 72%);
   opacity: 0.36;
   animation: driftOrange 27s ease-in-out infinite alternate;
 }
@@ -450,7 +450,7 @@
 }
 
 .dayToday {
-  border-color: var(--ember);
+  border-color: var(--sky);
 }
 
 .day[aria-pressed="true"] {

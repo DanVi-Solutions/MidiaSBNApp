@@ -83,7 +83,7 @@
 }
 
 .logoGlitchLayerB {
-  filter: drop-shadow(3px 0 0 rgba(240, 118, 108, 0.45));
+  filter: drop-shadow(3px 0 0 rgba(104, 146, 255, 0.45));
 }
 
 .blobStage {
@@ -169,7 +169,7 @@
   background: linear-gradient(
     90deg,
     transparent 5%,
-    rgba(235, 130, 120, 0.11) 35%,
+    rgba(110, 150, 255, 0.11) 35%,
     rgba(255, 255, 255, 0.13) 68%,
     transparent 96%
   );

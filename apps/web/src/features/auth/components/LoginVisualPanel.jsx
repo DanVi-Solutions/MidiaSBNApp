@@ -250,7 +250,7 @@ export function LoginVisualPanel() {
                   yFrac: 0.68 + Math.random() * 0.12,
                   hFrac: 0.018 + Math.random() * 0.018,
                   shift: (Math.random() > 0.5 ? 1 : -1) * (3 + Math.random() * 5),
-                  tint: "rgba(235, 130, 120, 0.055)",
+                  tint: "rgba(110, 150, 255, 0.055)",
                 },
               ],
             };

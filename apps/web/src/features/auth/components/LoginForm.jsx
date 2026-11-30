@@ -21,6 +21,7 @@ import {
 import { rememberWelcomeOnboarding } from "@/features/onboarding/lib/welcomeOnboarding";
 import { fetchSystemStatus } from "@/features/settings/services/systemService";
 import { guardAgainstAutofillUiEvents } from "@/lib/autofillEventGuard";
+import { markAppReady } from "@/lib/brandSplash";
 import { CREDENTIAL_STATUS } from "@/lib/roles";
 import {
   clearStoredSession,
@@ -167,6 +168,7 @@ export function LoginForm() {
     let active = true;
     const existing = getStoredSession();
     if (!existing?.accessToken) {
+      markAppReady();
       return undefined;
     }
 
@@ -180,9 +182,11 @@ export function LoginForm() {
           setIsMaintenanceMode(true);
         }
         clearStoredSession();
+        markAppReady();
         return;
       }
       await routeByStatus(meResult.data, { fromExistingSession: true });
+      if (meResult.data.status !== CREDENTIAL_STATUS.ACTIVE) markAppReady();
     });
 
     return () => {

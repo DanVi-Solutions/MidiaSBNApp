@@ -1,5 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
+import { BrandSplash } from "@/components/splash/BrandSplash";
 import { ToastProvider } from "@/components/ui/ToastProvider";
+import { SPLASH_INIT_SCRIPT } from "@/lib/brandSplash";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -44,9 +46,14 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: THEME_INIT_SCRIPT + SPLASH_INIT_SCRIPT,
+          }}
+        />
       </head>
       <body>
+        <BrandSplash />
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
