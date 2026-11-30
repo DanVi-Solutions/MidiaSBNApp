@@ -13,7 +13,7 @@ export const authRouter = createDocumentedRouter({
   tagDescription: markdown(
     "Entrar, manter e encerrar a sessão do dispositivo atual.",
     "",
-    "Não há senha: a pessoa entra apenas com o **código da credencial** (`SBN-XXXXXXXXXX`). Para ver ou " +
+    "Não há senha: a pessoa entra apenas com o **código da credencial** (`SVS-XXXXXXXXXX`). Para ver ou " +
       "encerrar outros dispositivos, use o grupo **Sessions**.",
   ),
 });

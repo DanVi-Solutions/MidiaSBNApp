@@ -1,4 +1,4 @@
-const STORAGE_KEY = "midia_sbn_welcome_onboarding";
+const STORAGE_KEY = "servus_welcome_onboarding";
 
 const isBrowser = () => typeof window !== "undefined";
 

@@ -1,6 +1,6 @@
 APP ?=
 APPS := web api
-PKG_PREFIX := midia_sbn_app-
+PKG_PREFIX := servus-
 
 ifneq ($(APP),)
 ifeq ($(filter $(APP),$(APPS)),)

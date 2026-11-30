@@ -72,7 +72,9 @@ import {
   subscribeMaintenance,
   subscribeUnauthorized,
 } from "@/lib/apiClient";
+import { WorkspaceRibbons } from "@/components/layout/WorkspaceRibbons";
 import { markAppReady, whenSplashDone } from "@/lib/brandSplash";
+import { resetWorkspaceRibbonsIntro } from "@/lib/workspaceRibbons";
 import { dismissHiddenModalDialogs } from "@/lib/rightDrawer";
 import {
   canListCredentials,
@@ -137,8 +139,8 @@ const NAV_ITEMS = [
   },
 ];
 
-const ACTIVE_MINISTRY_STORAGE_KEY = "midia_sbn_active_ministry_v1";
-const WORKSPACE_SYNC_CHANNEL = "midia_sbn_workspace_sync_v1";
+const ACTIVE_MINISTRY_STORAGE_KEY = "servus_active_ministry_v1";
+const WORKSPACE_SYNC_CHANNEL = "servus_workspace_sync_v1";
 const WORKSPACE_POLL_INTERVAL_MS = 20 * 1000;
 const WORKSPACE_SYNC_THROTTLE_MS = 2000;
 
@@ -264,7 +266,7 @@ function SidebarContent({
             onClick={handleLinkClick}
           >
             <Image
-              src="/brand/logo-mark.svg"
+              src="/brand/servusLogo-mark.svg"
               alt=""
               aria-hidden="true"
               width={36}
@@ -273,10 +275,10 @@ function SidebarContent({
               className={styles.brandCompact}
             />
             <Image
-              src="/brand/logo-midia-light.png"
-              alt="Mídia Sobrenatural"
-              width={684}
-              height={302}
+              src="/brand/servusLogo.svg"
+              alt="Servus"
+              width={1498}
+              height={481}
               priority
               className={styles.brandLogo}
             />
@@ -1231,6 +1233,7 @@ export function PrivateShell({ children }) {
     closeWorkspaceDrawer();
     profilePopoverRef.current?.hidePopover?.();
     clearSavedActiveMinistryId();
+    resetWorkspaceRibbonsIntro();
     setAuthStatus("redirecting");
     await logoutSession();
     toast.success("Você saiu da sua conta.");
@@ -1399,6 +1402,7 @@ export function PrivateShell({ children }) {
       }}
     >
       <div className={styles.workspace}>
+        <WorkspaceRibbons />
         <aside className={styles.desktopSidebar}>
           <SidebarContent
             navItems={visibleNavItems}
@@ -1456,17 +1460,17 @@ export function PrivateShell({ children }) {
               </button>
               <Link href="/schedule" className={styles.mobileBrandLink}>
                 <Image
-                  src="/brand/logo-midia-dark.png"
-                  alt="Mídia Sobrenatural"
-                  width={684}
-                  height={302}
+                  src="/brand/servusLogo-dark.svg"
+                  alt="Servus"
+                  width={1498}
+                  height={481}
                   className={`${styles.mobileBrandLogo} ${styles.mobileBrandLogoLight}`}
                 />
                 <Image
-                  src="/brand/logo-midia-light.png"
-                  alt="Mídia Sobrenatural"
-                  width={684}
-                  height={302}
+                  src="/brand/servusLogo.svg"
+                  alt="Servus"
+                  width={1498}
+                  height={481}
                   className={`${styles.mobileBrandLogo} ${styles.mobileBrandLogoDark}`}
                 />
               </Link>

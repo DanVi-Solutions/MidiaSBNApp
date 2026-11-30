@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: midiasbn-db
+    container_name: servus-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -16,7 +16,7 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    container_name: midiasbn-api
+    container_name: servus-api
     restart: unless-stopped
     env_file:
       - path: apps/api/.env
@@ -38,7 +38,7 @@ services:
       args:
         # Lido de apps/web/.env (via `make up` / `--env-file apps/web/.env`) ou do ambiente de CI/CD
         NEXT_PUBLIC_API_HOST: ${NEXT_PUBLIC_API_HOST:-}
-    container_name: midiasbn-web
+    container_name: servus-web
     restart: unless-stopped
     ports:
       - "3000:3000"

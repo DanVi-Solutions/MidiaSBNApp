@@ -4,8 +4,8 @@ export const SPLASH_PHASE = Object.freeze({
   DONE: "done",
 });
 
-const SESSION_KEY = "midia_sbn_splash_v1";
-const PATHS_WITHOUT_SPLASH = ["/agenda-sobrenatural"];
+const SESSION_KEY = "servus_splash_v1";
+const PATHS_WITHOUT_SPLASH = ["/agenda-anual"];
 
 export const SPLASH_INIT_SCRIPT = `(function(){try{var skip=${JSON.stringify(PATHS_WITHOUT_SPLASH)}.indexOf(window.location.pathname.replace(/\\/+$/,""))>=0;if(skip||window.sessionStorage.getItem("${SESSION_KEY}"))return;window.sessionStorage.setItem("${SESSION_KEY}","1");document.documentElement.dataset.splash="${SPLASH_PHASE.PLAY}";}catch(e){}})();`;
 

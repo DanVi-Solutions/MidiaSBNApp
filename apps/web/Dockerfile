@@ -5,7 +5,7 @@ RUN apk update && apk add --no-cache libc6-compat
 WORKDIR /app
 RUN npm install -g turbo@^2.11.13
 COPY . .
-RUN turbo prune midia_sbn_app-web --docker
+RUN turbo prune servus-web --docker
 
 FROM base AS installer
 RUN apk update && apk add --no-cache libc6-compat
@@ -27,7 +27,7 @@ ARG NEXT_PUBLIC_API_HOST
 ENV NEXT_PUBLIC_API_HOST=$NEXT_PUBLIC_API_HOST
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN npx turbo run build --filter=midia_sbn_app-web
+RUN npx turbo run build --filter=servus-web
 
 # 3. Minimal production runner
 FROM base AS runner

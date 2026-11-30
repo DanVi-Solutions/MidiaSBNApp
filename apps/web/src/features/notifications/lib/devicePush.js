@@ -7,8 +7,8 @@ import {
 
 const SERVICE_WORKER_URL = "/sw.js";
 
-export const NOTIFICATION_RECEIVED_MESSAGE = "midia-sbn:notification-received";
-export const NOTIFICATION_OPENED_MESSAGE = "midia-sbn:notification-opened";
+export const NOTIFICATION_RECEIVED_MESSAGE = "servus:notification-received";
+export const NOTIFICATION_OPENED_MESSAGE = "servus:notification-opened";
 
 export const DEVICE_PUSH_STATE = Object.freeze({
   UNSUPPORTED: "unsupported",

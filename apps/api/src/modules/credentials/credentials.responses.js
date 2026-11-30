@@ -3,7 +3,7 @@ import { ROLE_LIST } from "../../shared/auth/roles.js";
 
 const id = z.uuid();
 const role = z.enum(ROLE_LIST);
-const credentialNumber = z.string().meta({ example: "SBN-7KQ4M2XPRA" });
+const credentialNumber = z.string().meta({ example: "SVS-7KQ4M2XPRA" });
 
 const department = z
   .object({ id, name: z.string().meta({ example: "Mídia" }), hasDemands: z.boolean().optional() })

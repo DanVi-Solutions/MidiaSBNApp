@@ -1,4 +1,3 @@
-import { PLATFORM_URL } from "@/features/schedules/utils/exportSchedulePng";
 import { generateQrMatrix } from "@/features/schedules/utils/qrCode";
 import {
   APP_TIME_ZONE,
@@ -9,6 +8,7 @@ import {
   getWeekdayIndex,
   parseIsoDateParts,
 } from "@/features/schedules/utils/scheduleDates";
+import { SITE_URL } from "@/lib/siteUrl";
 
 const LOGICAL_WIDTH = 860;
 const OUTER_PAD_X = 32;
@@ -508,7 +508,7 @@ function renderDemandsDocument(ctx, payload, { draw }) {
     ctx.textBaseline = "top";
     ctx.font = fontSpec(700, 11.5);
     ctx.fillStyle = COLORS.accent;
-    ctx.fillText("MÍDIA SOBRENATURAL", OUTER_PAD_X + headerPadX, hy);
+    ctx.fillText("SERVUS", OUTER_PAD_X + headerPadX, hy);
     hy += 18 + 8;
 
     ctx.font = fontSpec(700, 26);
@@ -814,7 +814,7 @@ function renderDemandsDocument(ctx, payload, { draw }) {
   }
 
   // 3. Footer Card with QR Code
-  const qrMatrix = generateQrMatrix(PLATFORM_URL);
+  const qrMatrix = generateQrMatrix(SITE_URL);
   const qrCardSize = 128;
   const footerPadX = 26;
   const footerPadY = 20;
@@ -886,7 +886,7 @@ function renderDemandsDocument(ctx, payload, { draw }) {
 
     ctx.font = fontSpec(700, 14);
     ctx.fillStyle = COLORS.accentSoft;
-    ctx.fillText(PLATFORM_URL, fx, fy);
+    ctx.fillText(SITE_URL, fx, fy);
 
     const qrX = OUTER_PAD_X + CONTENT_WIDTH - footerPadX - qrCardSize;
     const qrY =

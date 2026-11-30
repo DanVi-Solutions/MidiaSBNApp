@@ -3,6 +3,8 @@ import { isUniqueViolationOn } from "../../shared/errors/prismaErrors.js";
 
 const UNAMBIGUOUS_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const LENGTH = 10;
+const DEVELOPER_PREFIX = "DEV-";
+const PREFIX = "SVS-";
 const MAX_COLLISION_ATTEMPTS = 5;
 
 function randomFromAlphabet(length) {
@@ -12,8 +14,8 @@ function randomFromAlphabet(length) {
 }
 
 export function generateCredentialNumber(role) {
-  const prefix = role === "DEVELOPER" ? "DEV" : "SBN";
-  return `${prefix}-${randomFromAlphabet(LENGTH)}`;
+  const prefix = role === "DEVELOPER" ? DEVELOPER_PREFIX : PREFIX;
+  return `${prefix}${randomFromAlphabet(LENGTH)}`;
 }
 
 export async function retryOnCredentialNumberCollision(operation, generate = generateCredentialNumber) {

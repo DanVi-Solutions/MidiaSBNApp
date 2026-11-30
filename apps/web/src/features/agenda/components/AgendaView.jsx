@@ -54,8 +54,8 @@ import {
 import styles from "./AgendaView.module.css";
 
 const ALL_MONTHS = "all";
-const PUBLIC_AGENDA_PATH = "/agenda-sobrenatural";
-const PUBLIC_HINT_STORAGE_KEY = "midia_sbn_public_agenda_hint_v1";
+const PUBLIC_AGENDA_PATH = "/agenda-anual";
+const PUBLIC_HINT_STORAGE_KEY = "servus_public_agenda_hint_v1";
 const PUBLIC_HINT_DURATION_MS = 9000;
 
 function usePublicAgendaHint() {
@@ -574,7 +574,7 @@ export function AgendaView() {
         <div className={styles.headerLead}>
           <p className={styles.pageEyebrow}>PROGRAMAÇÃO ANUAL</p>
           <div className={styles.titleRow}>
-            <h1 className={styles.pageTitle}>Agenda Sobrenatural</h1>
+            <h1 className={styles.pageTitle}>Agenda Anual</h1>
             <span className={styles.publicLinkWrap}>
               <a
                 href={PUBLIC_AGENDA_PATH}

@@ -80,7 +80,7 @@ export const messages = {
   agendaEventCancelled: (schedule) => ({
     type: "SCHEDULE_CANCELLED",
     title: "Evento cancelado",
-    body: `O evento de ${scheduleLabel(schedule)} — ${when(schedule)} foi cancelado na Agenda Sobrenatural e você saiu da escala.`,
+    body: `O evento de ${scheduleLabel(schedule)} — ${when(schedule)} foi cancelado na Agenda Anual e você saiu da escala.`,
     link: SCHEDULE_PAGE,
     scheduleId: null,
   }),

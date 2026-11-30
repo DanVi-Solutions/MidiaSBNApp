@@ -1,5 +1,5 @@
 const DEFAULT_URL = "/schedule";
-const NOTIFICATION_RECEIVED = "midia-sbn:notification-received";
+const NOTIFICATION_RECEIVED = "servus:notification-received";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -24,14 +24,14 @@ async function tellOpenTabs(message) {
 
 self.addEventListener("push", (event) => {
   const payload = readPayload(event);
-  const title = payload.title || "Mídia Sobrenatural";
+  const title = payload.title || "Servus";
 
   event.waitUntil(
     Promise.all([
       self.registration.showNotification(title, {
         body: payload.body || "",
-        icon: "/icons/icon-192.png",
-        badge: "/icons/badge-96.png",
+        icon: "/icons/icon-192.png?v=servus",
+        badge: "/icons/badge-96.png?v=servus",
         tag: payload.id || undefined,
         data: { id: payload.id || null, url: payload.url || DEFAULT_URL },
       }),
@@ -64,7 +64,7 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     Promise.all([
       focusOrOpen(url || DEFAULT_URL),
-      id ? tellOpenTabs({ type: "midia-sbn:notification-opened", id }) : null,
+      id ? tellOpenTabs({ type: "servus:notification-opened", id }) : null,
     ])
   );
 });

@@ -39,8 +39,7 @@ import styles from "./PublicAgendaView.module.css";
 const ALL_MONTHS = "all";
 const VIEW_LIST = "list";
 const VIEW_CALENDAR = "calendar";
-const CHURCH_NAME = "Igreja Batista Sobrenatural";
-const PUBLIC_AGENDA_PATH = "/agenda-sobrenatural";
+const PUBLIC_AGENDA_PATH = "/agenda-anual";
 
 async function copyText(text) {
   try {
@@ -57,8 +56,8 @@ function ShareButton() {
   const handleShare = async () => {
     const url = `${window.location.origin}${PUBLIC_AGENDA_PATH}`;
     const shareData = {
-      title: "Agenda Sobrenatural",
-      text: `Confira a agenda de eventos da ${CHURCH_NAME}.`,
+      title: "Agenda Anual",
+      text: "Confira a agenda de eventos anuais da nossa igreja.",
       url,
     };
     if (
@@ -227,8 +226,8 @@ export function PublicAgendaView({ fontClassName = "" }) {
     <div className={`${styles.page} ${fontClassName}`}>
       <div className={styles.aurora} aria-hidden="true">
         <span className={styles.glowBlue} />
-        <span className={styles.glowOrange} />
-        <span className={styles.glowPink} />
+        <span className={styles.glowSky} />
+        <span className={styles.glowDeep} />
       </div>
 
       <header className={styles.topbarShell}>
@@ -236,17 +235,15 @@ export function PublicAgendaView({ fontClassName = "" }) {
           <Link
             href={PUBLIC_AGENDA_PATH}
             className={styles.brand}
-            aria-label={CHURCH_NAME}
           >
             <Image
-              src="/brand/logo-mark.svg"
-              alt=""
-              width={40}
-              height={40}
+              src="/brand/servusLogo.svg"
+              alt="Servus"
+              width={1498}
+              height={481}
               priority
-              className={styles.brandMark}
+              className={styles.brandLogo}
             />
-            <span className={styles.brandName}>{CHURCH_NAME}</span>
           </Link>
           <Link href="/agenda" className={styles.accessButton}>
             Acessar sistema
@@ -258,7 +255,7 @@ export function PublicAgendaView({ fontClassName = "" }) {
         <section className={styles.hero} aria-labelledby="public-agenda-title">
           <h1 id="public-agenda-title" className={styles.title}>
             <span className={styles.titleLead}>Agenda</span>
-            <span className={styles.titleGlow}>Sobrenatural</span>
+            <span className={styles.titleAccent}>Anual</span>
           </h1>
           <p className={styles.lede}>
             Cultos especiais, conferências e encontros da igreja ao longo do
@@ -485,10 +482,6 @@ export function PublicAgendaView({ fontClassName = "" }) {
           </div>
         )}
       </main>
-
-      <footer className={styles.footer}>
-        <p>{CHURCH_NAME}</p>
-      </footer>
 
       <ShareButton />
     </div>

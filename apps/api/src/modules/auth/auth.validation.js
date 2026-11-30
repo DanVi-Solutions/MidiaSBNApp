@@ -9,7 +9,7 @@ export const loginBody = z.object({
     .max(30)
     .meta({
       description: "Código da credencial. Maiúsculas e minúsculas são aceitas.",
-      example: "SBN-7KQ4M2XPRA",
+      example: "SVS-7KQ4M2XPRA",
     }),
 });
 

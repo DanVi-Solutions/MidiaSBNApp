@@ -16,7 +16,7 @@ export const agendaRouter = createDocumentedRouter({
   prefix: "/agenda",
   tag: "Agenda",
   tagDescription: markdown(
-    "**Agenda Sobrenatural**: os eventos do ano, com os ministérios que vão servir em cada um.",
+    "**Agenda Anual**: os eventos do ano, com os ministérios que vão servir em cada um.",
     "",
     "O ciclo é anual: de 1º de janeiro até o primeiro domingo de janeiro do ano seguinte. O próximo ano é liberado " +
       "a partir de 17 de novembro, e os eventos de ciclos anteriores são apagados automaticamente.",
@@ -35,7 +35,7 @@ r.get(
   {
     summary: "Agenda pública",
     description: markdown(
-      "Eventos **publicados** dos ciclos visíveis, para a página pública da Agenda Sobrenatural. Não traz rascunhos, " +
+      "Eventos **publicados** dos ciclos visíveis, para a página pública da Agenda Anual. Não traz rascunhos, " +
         "ministérios nem quem criou o evento.",
       "",
       "**Quem pode:** qualquer pessoa, sem login.",

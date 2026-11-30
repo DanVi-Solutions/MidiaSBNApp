@@ -1,5 +1,5 @@
-const SESSION_STORAGE_KEY = "midia_sbn_session";
-const SESSION_EVENT_NAME = "midia-sbn:session-change";
+const SESSION_STORAGE_KEY = "servus_session";
+const SESSION_EVENT_NAME = "servus:session-change";
 
 function isBrowser() {
   return typeof window !== "undefined";

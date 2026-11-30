@@ -3,6 +3,11 @@
   --surface-dark: #131317;
   --surface-light: #f4f1ec;
   --surface-workspace: #f5f3f0;
+  --brand-night: #05070c;
+  --brand-ribbon-from: #021b30;
+  --brand-ribbon-to: #08093a;
+  --workspace-ribbon-from: #cfe4ff;
+  --workspace-ribbon-to: #c9dcff;
   --surface-card: #ffffff;
   --surface-subtle: #fbfaf8;
   --surface-subtle-alt: #f9f8f6;
@@ -200,6 +205,8 @@
   --surface-dark: #131317;
   --surface-light: #121216;
   --surface-workspace: #121216;
+  --workspace-ribbon-from: #0a2440;
+  --workspace-ribbon-to: #0b1d4d;
   --surface-card: #1a1a21;
   --surface-subtle: #1f1f27;
   --surface-subtle-alt: #202029;

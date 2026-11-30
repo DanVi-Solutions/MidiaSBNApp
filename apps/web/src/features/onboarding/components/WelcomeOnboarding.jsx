@@ -110,7 +110,7 @@ const IOS_STEPS = [
     Role a lista e toque em <strong>Adicionar à Tela de Início</strong>.
   </>,
   <>
-    Toque em <strong>Adicionar</strong>. O ícone da Mídia aparece junto com os
+    Toque em <strong>Adicionar</strong>. O ícone do Servus aparece junto com os
     seus apps.
   </>,
 ];
@@ -123,7 +123,7 @@ const ANDROID_STEPS = [
     Escolha <strong>Instalar app</strong> ou{" "}
     <strong>Adicionar à tela inicial</strong>.
   </>,
-  <>Confirme. O ícone da Mídia aparece junto com os seus apps.</>,
+  <>Confirme. O ícone do Servus aparece junto com os seus apps.</>,
 ];
 
 export function WelcomeOnboarding({ user, mode, onFinish }) {

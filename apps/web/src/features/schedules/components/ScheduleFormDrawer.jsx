@@ -1605,7 +1605,7 @@ export function ScheduleFormDrawer({
 
               {isFromAgenda && (
                 <p className={styles.switchHint}>
-                  Escala criada pela Agenda Sobrenatural
+                  Escala criada pela Agenda Anual
                   {event?.agendaSlot ? ` (evento às ${event.agendaSlot})` : ""}. Ajustar o horário aqui não muda o
                   evento na agenda.
                 </p>

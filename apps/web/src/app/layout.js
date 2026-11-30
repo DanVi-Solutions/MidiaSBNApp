@@ -16,27 +16,27 @@ const geistMono = Geist_Mono({
 
 export const metadata = {
   title: {
-    default: "Mídia Sobrenatural",
-    template: "%s | Mídia Sobrenatural",
+    default: "Servus",
+    template: "%s | Servus",
   },
-  description: "Sistema interno da equipe Mídia Sobrenatural.",
-  applicationName: "Mídia Sobrenatural",
+  description: "Escalas, agenda e ministérios da igreja em um só lugar.",
+  applicationName: "Servus",
   appleWebApp: {
     capable: true,
-    title: "Mídia SBN",
+    title: "Servus",
     statusBarStyle: "black-translucent",
   },
   icons: {
-    icon: { url: "/icon.svg", type: "image/svg+xml" },
-    apple: "/icons/apple-touch-icon.png",
+    icon: { url: "/icon.svg?v=servus", type: "image/svg+xml", sizes: "any" },
+    apple: "/icons/apple-touch-icon.png?v=servus",
   },
 };
 
 export const viewport = {
-  themeColor: "#1a1a1f",
+  themeColor: "#05070c",
 };
 
-const THEME_INIT_SCRIPT = `(function(){var t="light";try{var p=window.localStorage.getItem("midia_sbn_theme_v1");if(p==="dark"||p==="light"){t=p;}else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){t="dark";}}catch(e){}document.documentElement.dataset.theme=t;})();`;
+const THEME_INIT_SCRIPT = `(function(){var t="light";try{var p=window.localStorage.getItem("servus_theme_v1");if(p==="dark"||p==="light"){t=p;}else if(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches){t="dark";}}catch(e){}document.documentElement.dataset.theme=t;})();`;
 
 export default function RootLayout({ children }) {
   return (

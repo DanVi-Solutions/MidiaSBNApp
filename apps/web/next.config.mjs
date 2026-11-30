@@ -7,6 +7,15 @@ const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {
+        source: "/agenda-sobrenatural",
+        destination: "/agenda-anual",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

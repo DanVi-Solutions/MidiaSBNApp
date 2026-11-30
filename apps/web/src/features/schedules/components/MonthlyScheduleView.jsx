@@ -1728,8 +1728,8 @@ export function MonthlyScheduleView() {
                       {event.agendaEventId && (
                         <span
                           role="img"
-                          aria-label="Evento da Agenda Sobrenatural"
-                          title="Evento da Agenda Sobrenatural"
+                          aria-label="Evento da Agenda Anual"
+                          title="Evento da Agenda Anual"
                           className={styles.agendaSourceBadge}
                         >
                           <CalendarDaysIcon />

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-export const THEME_STORAGE_KEY = "midia_sbn_theme_v1";
+export const THEME_STORAGE_KEY = "servus_theme_v1";
 
 export const THEME_PREFERENCE = Object.freeze({
   SYSTEM: "system",

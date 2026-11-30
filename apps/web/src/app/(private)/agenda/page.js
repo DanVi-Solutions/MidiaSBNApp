@@ -3,7 +3,7 @@ import { AgendaView } from "@/features/agenda/components/AgendaView";
 export const instant = false;
 
 export const metadata = {
-  title: "Agenda Sobrenatural",
+  title: "Agenda Anual",
 };
 
 export default function AgendaPage() {

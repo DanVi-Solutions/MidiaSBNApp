@@ -345,7 +345,7 @@ export function LoginForm() {
               Bem-vindo à equipe.
             </h1>
             <p className={styles.subtitle}>
-              Use o código fornecido pelo responsável da Mídia Sobrenatural.
+              Use o código fornecido pelo responsável do seu ministério.
             </p>
           </header>
 
@@ -389,7 +389,7 @@ export function LoginForm() {
                   name="credential"
                   type={isCodeVisible ? "text" : "password"}
                   value={credential}
-                  placeholder="EX: SBN-7KQ4M2XPRA"
+                  placeholder="EX: SVS-7KQ4M2XPRA"
                   required
                   minLength={4}
                   maxLength={30}
@@ -448,7 +448,7 @@ export function LoginForm() {
       </div>
 
       <footer className={styles.footer}>
-        <p className={styles.copyright}>© 2026 Mídia Sobrenatural</p>
+        <p className={styles.copyright}>© 2026 Servus</p>
       </footer>
 
       <div className="visually-hidden" aria-live="polite" role="status">

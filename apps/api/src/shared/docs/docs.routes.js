@@ -4,7 +4,7 @@ import { markdown } from "./markdown.js";
 import { buildOpenApiDocument } from "./openapi.js";
 
 const DOC_INFO = {
-  title: "MídiaSBN API",
+  title: "Servus API",
   version: "0.1.0",
   description: markdown(
     "API do sistema de escalas de voluntários dos ministérios.",
@@ -13,7 +13,7 @@ const DOC_INFO = {
     "| Termo na API | Significado |",
     "|---|---|",
     "| `credential` | Conta de uma pessoa (voluntário ou gestor). Não guarda dados pessoais além do nome. |",
-    "| `credentialNumber` | Código de acesso da pessoa, no formato `SBN-XXXXXXXXXX`. É a única forma de entrar no sistema. |",
+    "| `credentialNumber` | Código de acesso da pessoa, no formato `SVS-XXXXXXXXXX`. É a única forma de entrar no sistema. |",
     "| `department` | **Ministério** (ex.: Mídia, Louvor, Recepção). |",
     "| `username` | Apelido único escolhido pela pessoa no primeiro acesso (`@fulano`). |",
     "| `session` | Um dispositivo em que a pessoa está logada. |",

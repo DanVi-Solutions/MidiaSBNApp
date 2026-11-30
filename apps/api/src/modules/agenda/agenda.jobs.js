@@ -48,14 +48,14 @@ export function startAgendaJobs() {
   const run = async () => {
     try {
       const created = await scheduleAgendaEvents();
-      if (created > 0) console.log(`Agenda Sobrenatural: ${created} escala(s) criada(s) a partir dos eventos`);
+      if (created > 0) console.log(`Agenda Anual: ${created} escala(s) criada(s) a partir dos eventos`);
     } catch (error) {
       console.error("Falha ao levar os eventos da agenda para as escalas", error);
     }
 
     try {
       const deleted = await purgeAgendaFromPreviousCycles();
-      if (deleted > 0) console.log(`Agenda Sobrenatural: ${deleted} evento(s) de ciclos anteriores apagado(s)`);
+      if (deleted > 0) console.log(`Agenda Anual: ${deleted} evento(s) de ciclos anteriores apagado(s)`);
     } catch (error) {
       console.error("Falha na limpeza da agenda", error);
     }

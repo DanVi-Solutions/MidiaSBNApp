@@ -85,7 +85,7 @@ const comesFromAgenda = (schedule) => Boolean(schedule.agendaEventId);
 
 function assertCanDeleteSchedule(auth, schedule) {
   if (comesFromAgenda(schedule) && !isAtLeast(auth.role, ROLES.GENERAL_MANAGER)) {
-    throw AppError.forbidden("Escalas da Agenda Sobrenatural só podem ser apagadas pelo líder geral ou acima");
+    throw AppError.forbidden("Escalas da Agenda Anual só podem ser apagadas pelo líder geral ou acima");
   }
 }
 

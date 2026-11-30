@@ -4,7 +4,7 @@ import {
   readDevicePushState,
 } from "@/features/notifications/lib/devicePush";
 
-const STORAGE_KEY = "midia_sbn_device_onboarding";
+const STORAGE_KEY = "servus_device_onboarding";
 
 function readOnboardedCredentials() {
   try {

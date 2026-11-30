@@ -4,7 +4,7 @@ FROM base AS pruner
 WORKDIR /app
 RUN npm install -g turbo@^2.11.13
 COPY . .
-RUN turbo prune midia_sbn_app-api --docker
+RUN turbo prune servus-api --docker
 
 FROM base AS installer
 WORKDIR /app

@@ -5,7 +5,7 @@ export const canEditAgenda = (actor) => isAdmin(actor) || actor.role === ROLES.G
 
 export function assertCanEditAgenda(actor) {
   if (!canEditAgenda(actor)) {
-    throw AppError.forbidden("Apenas líderes gerais e administradores podem editar a Agenda Sobrenatural");
+    throw AppError.forbidden("Apenas líderes gerais e administradores podem editar a Agenda Anual");
   }
 }
 

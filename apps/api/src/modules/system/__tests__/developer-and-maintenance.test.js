@@ -163,14 +163,14 @@ describe("SystemService and Maintenance Mode", () => {
 
     const byCode = {
       "DEV-2222222222": { ...dev, name: "Dev", username: "dev" },
-      "SBN-ADMIN": { ...admin, name: "Admin", username: "admin" },
-      "SBN-VOL": { ...volunteer, name: "Vol", username: "vol" },
+      "SVS-ADMIN": { ...admin, name: "Admin", username: "admin" },
+      "SVS-VOL": { ...volunteer, name: "Vol", username: "vol" },
     };
 
     const byTokenCredential = {
       "rt-dev": byCode["DEV-2222222222"],
-      "rt-admin": byCode["SBN-ADMIN"],
-      "rt-vol": byCode["SBN-VOL"],
+      "rt-admin": byCode["SVS-ADMIN"],
+      "rt-vol": byCode["SVS-VOL"],
     };
 
     let maintenance = true;
@@ -205,11 +205,11 @@ describe("SystemService and Maintenance Mode", () => {
 
     const auth = createAuthService({ repository, system });
 
-    await expect(auth.login({ credentialNumber: "SBN-VOL" }, { userAgent: "jest" })).rejects.toMatchObject({
+    await expect(auth.login({ credentialNumber: "SVS-VOL" }, { userAgent: "jest" })).rejects.toMatchObject({
       statusCode: 503,
       details: { code: "MAINTENANCE_MODE" },
     });
-    await expect(auth.login({ credentialNumber: "SBN-ADMIN" }, { userAgent: "jest" })).rejects.toMatchObject({
+    await expect(auth.login({ credentialNumber: "SVS-ADMIN" }, { userAgent: "jest" })).rejects.toMatchObject({
       statusCode: 503,
       details: { code: "MAINTENANCE_MODE" },
     });
@@ -219,9 +219,9 @@ describe("SystemService and Maintenance Mode", () => {
     expect(devSession.accessToken).toEqual(expect.any(String));
 
     maintenance = false;
-    const volSession = await auth.login({ credentialNumber: "SBN-VOL" }, { userAgent: "jest" });
+    const volSession = await auth.login({ credentialNumber: "SVS-VOL" }, { userAgent: "jest" });
     expect(volSession.credential.role).toBe(ROLES.VOLUNTEER);
-    const adminSession = await auth.login({ credentialNumber: "SBN-ADMIN" }, { userAgent: "jest" });
+    const adminSession = await auth.login({ credentialNumber: "SVS-ADMIN" }, { userAgent: "jest" });
     expect(adminSession.credential.role).toBe(ROLES.ADMINISTRATOR);
   });
 
@@ -315,13 +315,13 @@ describe("SystemService and Maintenance Mode", () => {
 });
 
 describe("DEVELOPER credential code prefix", () => {
-  test("generateCredentialNumber uses DEV- only for DEVELOPER and SBN- otherwise", () => {
+  test("generateCredentialNumber uses DEV- only for DEVELOPER and SVS- otherwise", () => {
     expect(generateCredentialNumber(ROLES.DEVELOPER)).toMatch(/^DEV-[A-HJKMNP-Z2-9]{10}$/);
-    expect(generateCredentialNumber(ROLES.ADMINISTRATOR)).toMatch(/^SBN-[A-HJKMNP-Z2-9]{10}$/);
-    expect(generateCredentialNumber()).toMatch(/^SBN-[A-HJKMNP-Z2-9]{10}$/);
+    expect(generateCredentialNumber(ROLES.ADMINISTRATOR)).toMatch(/^SVS-[A-HJKMNP-Z2-9]{10}$/);
+    expect(generateCredentialNumber()).toMatch(/^SVS-[A-HJKMNP-Z2-9]{10}$/);
   });
 
-  test("credentialsService issues DEV- codes for DEVELOPER and SBN- codes for other roles", async () => {
+  test("credentialsService issues DEV- codes for DEVELOPER and SVS- codes for other roles", async () => {
     const dev = { ...makeActor(ROLES.DEVELOPER, "dev-1"), sessionId: "session-dev", name: "Dev", username: "dev" };
     const admin = {
       ...makeActor(ROLES.ADMINISTRATOR, "admin-1"),
@@ -361,7 +361,7 @@ describe("DEVELOPER credential code prefix", () => {
     expect(devActivation.credentialNumber).toMatch(/^DEV-[A-HJKMNP-Z2-9]{10}$/);
 
     const adminActivation = await service.prepareActivationCode(admin);
-    expect(adminActivation.credentialNumber).toMatch(/^SBN-[A-HJKMNP-Z2-9]{10}$/);
+    expect(adminActivation.credentialNumber).toMatch(/^SVS-[A-HJKMNP-Z2-9]{10}$/);
 
     const devRotated = await service.regenerateCredentialNumber(dev, dev.id, { userAgent: "jest" });
     expect(devRotated.credentialNumber).toMatch(/^DEV-[A-HJKMNP-Z2-9]{10}$/);
@@ -371,6 +371,6 @@ describe("DEVELOPER credential code prefix", () => {
       role: ROLES.ADMINISTRATOR,
       departmentIds: [],
     });
-    expect(createdAdmin.credentialNumber).toMatch(/^SBN-[A-HJKMNP-Z2-9]{10}$/);
+    expect(createdAdmin.credentialNumber).toMatch(/^SVS-[A-HJKMNP-Z2-9]{10}$/);
   });
 });

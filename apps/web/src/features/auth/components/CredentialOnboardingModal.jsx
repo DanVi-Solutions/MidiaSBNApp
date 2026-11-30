@@ -31,7 +31,7 @@ import styles from "./CredentialOnboardingModal.module.css";
 function getMinistryWelcomeTitle(credential) {
   if (!credential) return "Boas-vindas à equipe!";
   if (isAdmin(credential)) {
-    return "Boas-vindas à Mídia Sobrenatural!";
+    return "Boas-vindas ao Servus!";
   }
 
   const departments = Array.isArray(credential.departments)

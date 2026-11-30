@@ -328,7 +328,7 @@ export function AgendaEventFormDrawer({
     >
       <div className={styles.drawerHeader}>
         <div>
-          <p className={styles.drawerEyebrow}>AGENDA SOBRENATURAL</p>
+          <p className={styles.drawerEyebrow}>AGENDA ANUAL</p>
           <h2 id={drawerTitleId} className={styles.drawerTitle}>
             {isEditing ? "Editar evento" : "Novo evento"}
           </h2>
