@@ -2355,6 +2355,28 @@ export function MonthlyScheduleView() {
                   <span className={styles.eventWeekday}>
                     {event.weekdayFull}
                   </span>
+                  {(attentionReason || event.agendaEventId) && (
+                    <div className={styles.eventDateCornerBadges}>
+                      {attentionReason && (
+                        <span
+                          role="img"
+                          aria-label={`Precisa de atenção: ${attentionReason}`}
+                          title={attentionReason}
+                          className={styles.attentionIndicator}
+                        />
+                      )}
+                      {event.agendaEventId && (
+                        <span
+                          role="img"
+                          aria-label="Evento da Agenda Anual"
+                          title="Evento da Agenda Anual"
+                          className={`${styles.agendaSourceBadge} ${styles.agendaSourceBadgeOnDark}`}
+                        >
+                          <CalendarDaysIcon />
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className={styles.eventBody}>
@@ -2366,13 +2388,19 @@ export function MonthlyScheduleView() {
                       <h3 className={styles.eventTitle}>{event.title}</h3>
                     </div>
 
-                    <div className={styles.eventTopBadges}>
+                    <div
+                      className={`${styles.eventTopBadges} ${
+                        !event.selfSignup && isPublished
+                          ? styles.eventTopBadgesDesktopOnly
+                          : ""
+                      }`}
+                    >
                       {attentionReason && (
                         <span
                           role="img"
                           aria-label={`Precisa de atenção: ${attentionReason}`}
                           title={attentionReason}
-                          className={styles.attentionIndicator}
+                          className={`${styles.attentionIndicator} ${styles.desktopOnlyBadge}`}
                         />
                       )}
                       {event.selfSignup && (
@@ -2395,7 +2423,7 @@ export function MonthlyScheduleView() {
                           role="img"
                           aria-label="Evento da Agenda Anual"
                           title="Evento da Agenda Anual"
-                          className={styles.agendaSourceBadge}
+                          className={`${styles.agendaSourceBadge} ${styles.desktopOnlyBadge}`}
                         >
                           <CalendarDaysIcon />
                         </span>

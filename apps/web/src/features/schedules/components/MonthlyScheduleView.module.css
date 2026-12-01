@@ -852,6 +852,7 @@
 }
 
 .eventDateColumn {
+  position: relative;
   display: flex;
   flex-direction: row;
   align-items: baseline;
@@ -862,6 +863,21 @@
   color: #f4f1ec;
 }
 
+.eventDateCornerBadges {
+  position: absolute;
+  inset-block-start: 0.55rem;
+  inset-inline-end: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.agendaSourceBadgeOnDark {
+  border-color: rgba(244, 241, 236, 0.22);
+  background-color: rgba(244, 241, 236, 0.1);
+  color: #f4f1ec;
+}
+
 @media (min-width: 640px) {
   .eventDateColumn {
     flex-direction: column;
@@ -869,6 +885,17 @@
     justify-content: center;
     gap: 0;
     padding: 1.35rem 0.75rem;
+  }
+
+  .eventDateCornerBadges {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .desktopOnlyBadge,
+  .eventTopBadgesDesktopOnly {
+    display: none;
   }
 }
 
