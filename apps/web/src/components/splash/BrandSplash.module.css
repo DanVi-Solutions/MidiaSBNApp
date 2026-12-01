@@ -25,6 +25,7 @@
 }
 
 :root[data-splash="play"] .splash,
+:root[data-splash="loading"] .splash,
 :root[data-splash="leave"] .splash {
   display: block;
 }
@@ -99,37 +100,66 @@
   background-color: var(--brand-blue);
 }
 
+.statusMessage {
+  position: absolute;
+  inset-block-start: calc(50dvh + var(--logo-width) * 0.26 + 18px);
+  inset-inline: 1.5rem;
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.74);
+  opacity: 0;
+  pointer-events: none;
+}
+
+:root[data-splash="loading"] .backdropRibbon,
+:root[data-splash="loading"] .drawUpper,
+:root[data-splash="loading"] .drawBand,
+:root[data-splash="loading"] .drawRibbon {
+  stroke-dashoffset: 0;
+}
+
+:root[data-splash="loading"] .loader {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .backdropRibbon {
+  :root[data-splash="play"] .backdropRibbon {
     animation: drawLine 2.1s calc(var(--i) * 0.2s) var(--ease-in-out) both;
   }
 
-  .crossUpright {
+  :root[data-splash="play"] .crossUpright {
     animation: growDown 0.6s 0.15s var(--ease-out) both;
   }
 
-  .crossBar {
+  :root[data-splash="play"] .crossBar {
     animation: growAcross 0.5s 0.45s var(--ease-out) both;
   }
 
-  .drawUpper {
+  :root[data-splash="play"] .drawUpper {
     animation: drawLine 0.55s 0.6s cubic-bezier(0.5, 0, 0.9, 0.6) both;
   }
 
-  .drawBand {
+  :root[data-splash="play"] .drawBand {
     animation: drawLine 0.3s 1.15s linear both;
   }
 
-  .drawRibbon {
+  :root[data-splash="play"] .drawRibbon {
     animation: drawLine 0.85s 1.05s var(--ease-in-out) both;
   }
 
-  .letter {
+  :root[data-splash="play"] .letter {
     animation: letterIn 0.6s calc(1.45s + var(--i) * 0.08s) var(--ease-out) both;
   }
 
-  .loader {
-    animation: fadeIn 0.4s 2.6s ease both;
+  :root[data-splash="play"][data-splash-loader="visible"] .loader {
+    animation: fadeIn 0.4s ease both;
+  }
+
+  :root[data-splash="play"][data-splash-status="visible"] .statusMessage,
+  :root[data-splash="loading"][data-splash-status="visible"] .statusMessage {
+    animation: fadeIn 0.4s ease both;
   }
 
   .loader::after {
@@ -163,8 +193,17 @@
     animation: none;
   }
 
-  :root[data-splash="leave"] .backdropRibbon,
-  :root[data-splash="leave"] .loader {
+  :root[data-splash="leave"] .backdropRibbon {
+    animation: fadeOut 0.3s ease both;
+  }
+
+  :root[data-splash="leave"][data-splash-loader="visible"] .loader {
+    opacity: 1;
+    animation: fadeOut 0.3s ease both;
+  }
+
+  :root[data-splash="leave"][data-splash-status="visible"] .statusMessage {
+    opacity: 1;
     animation: fadeOut 0.3s ease both;
   }
 
@@ -174,8 +213,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo {
+  :root[data-splash="play"] .logo {
     animation: fadeIn 0.9s ease both;
+  }
+
+  :root[data-splash="play"][data-splash-loader="visible"] .loader,
+  :root[data-splash="play"][data-splash-status="visible"] .statusMessage,
+  :root[data-splash="loading"][data-splash-status="visible"] .statusMessage {
+    opacity: 1;
+  }
+
+  :root[data-splash="leave"][data-splash-loader="visible"] .loader,
+  :root[data-splash="leave"][data-splash-status="visible"] .statusMessage {
+    opacity: 1;
   }
 
   :root[data-splash="leave"] .splash {

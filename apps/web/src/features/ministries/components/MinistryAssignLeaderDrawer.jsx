@@ -69,7 +69,7 @@ export function MinistryAssignLeaderDrawer({ ministryId, onClose }) {
   const announceTimerRef = useRef(null);
   const isCleaningUpRef = useRef(false);
 
-  const [selectedCandidateId, setSelectedCandidateId] = useState("");
+  const [selectedCandidateIds, setSelectedCandidateIds] = useState([]);
   const [candidateQuery, setCandidateQuery] = useState("");
   const [candidateScope, setCandidateScope] = useState("all");
   const [candidateVisibleCount, setCandidateVisibleCount] = useState(
@@ -276,18 +276,48 @@ export function MinistryAssignLeaderDrawer({ ministryId, onClose }) {
     indexedCandidates,
   ]);
 
-  const selectedCandidate = useMemo(() => {
-    if (!selectedCandidateId) return null;
-    return (
-      assignCandidates.promotableMembers.find(
-        (person) => person.id === selectedCandidateId
-      ) ||
-      assignCandidates.otherGeneralManagers.find(
-        (person) => person.id === selectedCandidateId
-      ) ||
-      null
+  const selectableById = useMemo(() => {
+    const map = new Map();
+    for (const person of assignCandidates.promotableMembers) {
+      map.set(person.id, person);
+    }
+    for (const person of assignCandidates.otherGeneralManagers) {
+      map.set(person.id, person);
+    }
+    return map;
+  }, [assignCandidates]);
+
+  const selectedCandidates = useMemo(
+    () => selectedCandidateIds.map((id) => selectableById.get(id)).filter(Boolean),
+    [selectableById, selectedCandidateIds]
+  );
+
+  const selectedCandidateIdSet = useMemo(
+    () => new Set(selectedCandidates.map((person) => person.id)),
+    [selectedCandidates]
+  );
+
+  const toggleCandidate = useCallback((personId) => {
+    setSelectedCandidateIds((prev) =>
+      prev.includes(personId)
+        ? prev.filter((id) => id !== personId)
+        : [...prev, personId]
     );
-  }, [assignCandidates, selectedCandidateId]);
+    setCandidateError("");
+    setAssignFormError("");
+  }, []);
+
+  const removeSelectedCandidate = useCallback((personId) => {
+    setSelectedCandidateIds((prev) => prev.filter((id) => id !== personId));
+    setCandidateError("");
+    setAssignFormError("");
+  }, []);
+
+  const clearSelectedCandidates = useCallback(() => {
+    setSelectedCandidateIds([]);
+    setCandidateError("");
+    setAssignFormError("");
+  }, []);
 
   const handleGoToCreateParticipant = () => {
     if (!assignTarget) return;
@@ -306,53 +336,80 @@ export function MinistryAssignLeaderDrawer({ ministryId, onClose }) {
     if (isSavingAssign || !assignTarget) return;
 
     setAssignFormError("");
-    if (!selectedCandidateId) {
-      const msg = "Selecione um usuário para definir como Líder Geral.";
+    if (selectedCandidates.length === 0) {
+      const msg =
+        "Selecione ao menos uma pessoa para definir como Líder Geral.";
       setCandidateError(msg);
       announce(msg);
       candidateSearchRef.current?.focus();
       return;
     }
 
-    const candidate = participants.find((p) => p.id === selectedCandidateId);
-    if (!candidate) {
-      setCandidateError(
-        "Participante não encontrado. Atualize e tente novamente."
-      );
-      return;
-    }
-
-    const nextDepartmentIds = [
-      ...new Set([...(candidate.departmentIds || []), assignTarget.id]),
-    ];
-
     setIsSavingAssign(true);
-    const result =
-      candidate.roleCode === ROLES.GENERAL_MANAGER
-        ? await setCredentialDepartments(candidate.id, nextDepartmentIds)
-        : await changeCredentialRole(candidate.id, {
-            role: ROLES.GENERAL_MANAGER,
-            departmentIds: nextDepartmentIds,
-          });
+    const outcomes = await Promise.all(
+      selectedCandidates.map(async (candidate) => {
+        const nextDepartmentIds = [
+          ...new Set([...(candidate.departmentIds || []), assignTarget.id]),
+        ];
+        const result =
+          candidate.roleCode === ROLES.GENERAL_MANAGER
+            ? await setCredentialDepartments(candidate.id, nextDepartmentIds)
+            : await changeCredentialRole(candidate.id, {
+                role: ROLES.GENERAL_MANAGER,
+                departmentIds: nextDepartmentIds,
+              });
+        return { candidate, result };
+      })
+    );
     setIsSavingAssign(false);
 
-    if (!result.ok) {
-      setAssignFormError(
-        result.error ||
-          "Não foi possível vincular o Líder Geral a este ministério."
+    const succeeded = outcomes.filter((entry) => entry.result.ok);
+    const failed = outcomes.filter((entry) => !entry.result.ok);
+
+    if (succeeded.length > 0) {
+      await Promise.all([
+        refreshParticipants({ silent: true }),
+        refreshDepartments(),
+        refreshCurrentUser(),
+      ]);
+      notifySchedulesChanged();
+    }
+
+    if (failed.length === 0) {
+      await closeAnimatedRightDrawer(dialogRef.current);
+      toast.success(
+        succeeded.length === 1
+          ? `${succeeded[0].candidate.name} definido(a) como Líder Geral de "${assignTarget.name}".`
+          : `${succeeded.length} pessoas definidas como Líderes Gerais de "${assignTarget.name}".`
       );
       return;
     }
 
-    await Promise.all([
-      refreshParticipants({ silent: true }),
-      refreshDepartments(),
-      refreshCurrentUser(),
-    ]);
-    notifySchedulesChanged();
-    await closeAnimatedRightDrawer(dialogRef.current);
-    toast.success(
-      `${candidate.name} definido(a) como Líder Geral de "${assignTarget.name}".`
+    if (succeeded.length > 0) {
+      setSelectedCandidateIds(failed.map((item) => item.candidate.id));
+      toast.success(
+        `${succeeded.length} ${
+          succeeded.length === 1
+            ? "Líder Geral adicionado"
+            : "Líderes Gerais adicionados"
+        } a "${assignTarget.name}".`
+      );
+      const failedNames = failed.map((item) => item.candidate.name).join(", ");
+      setAssignFormError(
+        `Não foi possível vincular ${failedNames}. ${
+          failed[0].result.error || "Tente novamente."
+        }`
+      );
+      return;
+    }
+
+    setAssignFormError(
+      failed.length === 1
+        ? failed[0].result.error ||
+            "Não foi possível vincular o Líder Geral a este ministério."
+        : `Não foi possível vincular ${failed.length} pessoas selecionadas. ${
+            failed[0].result.error || "Tente novamente."
+          }`
     );
   };
 
@@ -409,7 +466,7 @@ export function MinistryAssignLeaderDrawer({ ministryId, onClose }) {
     candidateScope !== "all";
 
   const renderCandidateCard = (person, subtitle, globalIndex) => {
-    const isSelected = selectedCandidateId === person.id;
+    const isSelected = selectedCandidateIdSet.has(person.id);
 
     return (
       <label
@@ -423,16 +480,13 @@ export function MinistryAssignLeaderDrawer({ ministryId, onClose }) {
         }`}
       >
         <input
-          type="radio"
-          name="candidateId"
+          type="checkbox"
+          name="candidateIds"
           value={person.id}
           checked={isSelected}
+          disabled={isSavingAssign}
           className="visually-hidden"
-          onChange={() => {
-            setSelectedCandidateId(person.id);
-            if (candidateError) setCandidateError("");
-            if (assignFormError) setAssignFormError("");
-          }}
+          onChange={() => toggleCandidate(person.id)}
         />
 
         <span className={styles.candidateCardAvatar} aria-hidden="true">
@@ -661,7 +715,7 @@ export function MinistryAssignLeaderDrawer({ ministryId, onClose }) {
             >
               <div className={styles.candidateFieldHeader}>
                 <legend className={styles.fieldLabel}>
-                  Selecionar novo Líder Geral
+                  Selecionar novos Líderes Gerais
                 </legend>
                 <span className={styles.candidateCountBadge}>
                   {isCandidateListFiltered
@@ -674,7 +728,7 @@ export function MinistryAssignLeaderDrawer({ ministryId, onClose }) {
 
               <div className={styles.candidateSearchWrap}>
                 <label htmlFor={candidateSearchId} className="visually-hidden">
-                  Buscar pessoa para definir como Líder Geral
+                  Buscar pessoas para definir como Líder Geral
                 </label>
                 <SearchIcon className={styles.candidateSearchIcon} />
                 <input
@@ -768,37 +822,60 @@ export function MinistryAssignLeaderDrawer({ ministryId, onClose }) {
                 </div>
               )}
 
-              {selectedCandidate && (
+              {selectedCandidates.length > 0 && (
                 <div className={styles.selectedCandidateBanner}>
-                  <div className={styles.selectedCandidateInfo}>
-                    <span
-                      className={styles.candidateCardAvatar}
-                      aria-hidden="true"
-                    >
-                      {selectedCandidate.initials}
+                  <div className={styles.selectedCandidateHeader}>
+                    <span className={styles.selectedCandidateTitle}>
+                      {selectedCandidates.length === 1
+                        ? "1 pessoa selecionada"
+                        : `${selectedCandidates.length} pessoas selecionadas`}
                     </span>
-                    <div className={styles.candidateCardText}>
-                      <span className={styles.candidateCardName}>
-                        {selectedCandidate.name}
-                      </span>
-                      <span className={styles.selectedCandidateMeta}>
-                        {selectedCandidate.handle ||
-                          "Primeiro acesso pendente"}{" "}
-                        ·{" "}
-                        {selectedCandidate.roleCode === ROLES.GENERAL_MANAGER
-                          ? "Será vinculado(a) a este ministério"
-                          : "Será promovido(a) a Líder Geral"}
-                      </span>
-                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isSavingAssign}
+                      className={styles.selectedCandidateClear}
+                      onClick={clearSelectedCandidates}
+                    >
+                      Limpar seleção
+                    </button>
                   </div>
 
-                  <button
-                    type="button"
-                    className={styles.selectedCandidateClear}
-                    onClick={() => setSelectedCandidateId("")}
-                  >
-                    Limpar
-                  </button>
+                  <div className={styles.selectedCandidateChips}>
+                    {selectedCandidates.map((person) => (
+                      <span
+                        key={person.id}
+                        className={styles.selectedCandidateChip}
+                      >
+                        <span
+                          className={styles.selectedCandidateChipAvatar}
+                          aria-hidden="true"
+                        >
+                          {person.initials}
+                        </span>
+                        <span
+                          className={styles.selectedCandidateChipName}
+                          title={person.name}
+                        >
+                          {person.name}
+                        </span>
+                        <span className={styles.selectedCandidateChipTag}>
+                          {person.roleCode === ROLES.GENERAL_MANAGER
+                            ? "Vincular"
+                            : "Promover"}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isSavingAssign}
+                          aria-label={`Remover ${person.name} da seleção`}
+                          className={styles.selectedCandidateChipRemove}
+                          onClick={() => removeSelectedCandidate(person.id)}
+                        >
+                          <CloseIcon />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -956,7 +1033,13 @@ export function MinistryAssignLeaderDrawer({ ministryId, onClose }) {
               disabled={isSavingAssign}
               aria-busy={isSavingAssign}
             >
-              {isSavingAssign ? "Salvando..." : "Confirmar Líder Geral"}
+              {isSavingAssign
+                ? "Salvando..."
+                : selectedCandidates.length === 0
+                  ? "Adicionar Líderes Gerais"
+                  : selectedCandidates.length === 1
+                    ? "Adicionar 1 Líder Geral"
+                    : `Adicionar ${selectedCandidates.length} Líderes Gerais`}
             </button>
           )}
         </div>

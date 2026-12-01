@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -73,7 +74,11 @@ import {
   subscribeUnauthorized,
 } from "@/lib/apiClient";
 import { WorkspaceRibbons } from "@/components/layout/WorkspaceRibbons";
-import { markAppReady, whenSplashDone } from "@/lib/brandSplash";
+import {
+  markAppReady,
+  startLoadingSplash,
+  whenSplashDone,
+} from "@/lib/brandSplash";
 import { resetWorkspaceRibbonsIntro } from "@/lib/workspaceRibbons";
 import { dismissHiddenModalDialogs } from "@/lib/rightDrawer";
 import {
@@ -1165,6 +1170,12 @@ export function PrivateShell({ children }) {
     };
   }, [currentUserIsAdmin, deviceUserId, isAuthenticated]);
 
+  useLayoutEffect(() => {
+    if (authStatus === "loading" && getStoredSession()?.accessToken) {
+      startLoadingSplash();
+    }
+  }, [authStatus]);
+
   useEffect(() => {
     if (isAuthenticated) markAppReady();
   }, [isAuthenticated]);
@@ -1345,11 +1356,17 @@ export function PrivateShell({ children }) {
 
   if (authStatus !== "authenticated") {
     return (
-      <div className={styles.authGateShell} role="status" aria-live="polite">
+      <div
+        className={`${styles.authGateShell} ${
+          authStatus === "loading" ? styles.authGateLoading : ""
+        }`}
+        role="status"
+        aria-live="polite"
+      >
         <p className={styles.authGateText}>
           {authStatus === "redirecting"
             ? "Redirecionando para o acesso..."
-            : "Validando credencial..."}
+            : "Carregando credencial..."}
         </p>
       </div>
     );

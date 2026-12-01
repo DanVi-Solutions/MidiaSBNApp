@@ -886,10 +886,18 @@
   background-color: var(--surface-workspace);
 }
 
+.authGateLoading {
+  background-color: var(--brand-night);
+}
+
 .authGateText {
   font-size: 0.92rem;
   font-weight: 550;
   color: var(--ink-secondary);
+}
+
+.authGateLoading .authGateText {
+  color: rgba(255, 255, 255, 0.74);
 }
 
 @media (hover: hover) and (pointer: fine) {
