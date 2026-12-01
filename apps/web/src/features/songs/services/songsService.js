@@ -80,6 +80,14 @@ export function getSongPreviewUrl(deezerTrackId) {
   );
 }
 
+export function lookupTrackDetails({ scheduleId, deezerTrackId }) {
+  const params = new URLSearchParams({
+    scheduleId: String(scheduleId ?? ""),
+    deezerTrackId: String(deezerTrackId ?? "").trim(),
+  });
+  return apiRequest(`/songs/catalog/track-details?${params.toString()}`);
+}
+
 export function formatSingleSongForCopy(song) {
   if (!song?.lyrics?.trim()) return "";
   return `${song.title} — ${song.artist}\n\n${song.lyrics.trim()}`;

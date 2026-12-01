@@ -395,6 +395,7 @@ model ScheduleSong {
   deezerLink      String?  @map("deezer_link") @db.VarChar(500)
   durationSeconds Int?     @map("duration_seconds")
   musicalKey      String?  @map("musical_key") @db.VarChar(20)
+  bpm             Int?     @db.SmallInt
   notes           String?  @db.VarChar(255)
   lyrics          String?  @db.Text
   lyricsSource    String?  @map("lyrics_source") @db.VarChar(30)

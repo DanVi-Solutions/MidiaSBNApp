@@ -125,8 +125,12 @@ async function fetchAvailabilityData() {
 }
 
 export function AvailabilityView() {
-  const { currentUser, syncVersion, notifySchedulesChanged } =
-    usePrivateWorkspace();
+  const {
+    currentUser,
+    syncVersion,
+    notifySchedulesChanged,
+    setUnsavedChangesNotice,
+  } = usePrivateWorkspace();
   const toast = useToast();
   const isAvailabilityRestricted = isAtLeast(currentUser, ROLES.GENERAL_MANAGER);
 
@@ -297,6 +301,26 @@ export function AvailabilityView() {
   }, [weeklyAvailability, savedWeeklySnapshot]);
 
   const hasUnsavedWorshipChanges = worshipService !== savedWorshipService;
+  const hasUnsavedChanges = hasUnsavedWeeklyChanges || hasUnsavedWorshipChanges;
+
+  useEffect(() => {
+    setUnsavedChangesNotice(
+      !isAvailabilityRestricted && !isLoading && !loadError && hasUnsavedChanges
+        ? {
+            title: "Alterações não salvas.",
+            description:
+              'Suas alterações de disponibilidade ainda não foram salvas. Clique em "Salvar alterações" para aplicar.',
+          }
+        : null
+    );
+    return () => setUnsavedChangesNotice(null);
+  }, [
+    hasUnsavedChanges,
+    isAvailabilityRestricted,
+    isLoading,
+    loadError,
+    setUnsavedChangesNotice,
+  ]);
 
   useEffect(() => {
     hasUnsavedWeeklyRef.current = hasUnsavedWeeklyChanges;
@@ -616,7 +640,9 @@ export function AvailabilityView() {
   };
 
   const handleSaveChanges = async () => {
-    if (isSavingWeekly || isLoading || Boolean(loadError)) return;
+    if (isSavingWeekly || isLoading || Boolean(loadError) || !hasUnsavedChanges) {
+      return;
+    }
 
     setIsSavingWeekly(true);
     const payloadDays = mapUiWeekToApiDays(weeklyAvailability);
@@ -703,7 +729,9 @@ export function AvailabilityView() {
         <button
           type="button"
           className={styles.saveButton}
-          disabled={isLoading || Boolean(loadError) || isSavingWeekly}
+          disabled={
+            isLoading || Boolean(loadError) || isSavingWeekly || !hasUnsavedChanges
+          }
           aria-busy={isSavingWeekly}
           onClick={handleSaveChanges}
         >

@@ -12,6 +12,7 @@ import {
   reorderSongsBody,
   scheduleIdParams,
   scheduleSongParams,
+  trackDetailsQuery,
   updateSongItemBody,
 } from "./songs.validation.js";
 
@@ -25,7 +26,7 @@ export const songsRouter = createDocumentedRouter({
     "",
     "- Qualquer membro ativo de qualquer ministério pode visualizar `GET /songs/upcoming` (cultos próximos) e copiar letras.",
     "- Somente escalas do ministério definido com `hasSongs: true` permitem adicionar músicas.",
-    "- Nessas escalas, podem gerenciar músicas (e consultar Deezer/LRCLIB): membros escalados naquele dia e horário (não recusados), Gerente do Ministério ou Líder Geral do ministério, e Administradores.",
+    "- Nessas escalas, podem gerenciar músicas (e consultar Deezer/LRCLIB): membros escalados com presença confirmada naquele dia e horário, Gerente do Ministério ou Líder Geral do ministério, e Administradores.",
     "- Um Responsável das Escalas que NÃO esteja escalado naquele culto específico não pode adicionar ou editar músicas nele.",
   ),
 });
@@ -71,6 +72,17 @@ r.get(
     responses: { 200: res.trackPreviewResult, 429: tooManyAttemptsResponse },
   },
   controller.getTrackPreview,
+);
+
+r.get(
+  "/catalog/track-details",
+  {
+    summary: "Obter BPM e tom sugeridos da música no Deezer/ReccoBeats",
+    before: [musicCatalogRateLimit],
+    query: trackDetailsQuery,
+    responses: { 200: res.trackDetailsResult, 429: tooManyAttemptsResponse },
+  },
+  controller.getTrackDetails,
 );
 
 r.post(

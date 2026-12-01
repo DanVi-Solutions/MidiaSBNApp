@@ -601,6 +601,17 @@
   font-weight: 700;
 }
 
+.bpmPill {
+  padding: 0.1rem 0.48rem;
+  border-radius: 999px;
+  background-color: var(--surface-chip);
+  border: 1px solid var(--border-chip);
+  color: var(--ink-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .songSubtitle {
   font-size: 0.8rem;
   color: var(--ink-secondary);

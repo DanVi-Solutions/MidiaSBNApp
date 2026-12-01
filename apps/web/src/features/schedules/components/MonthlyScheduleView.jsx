@@ -266,6 +266,450 @@ function doesEventMatchSearch(event, normalizedQuery) {
   return haystack.includes(normalizedQuery);
 }
 
+function EventSongsSection({
+  eventItem,
+  sectionId,
+  canManageEventSongs,
+  copyTargetSchedules,
+  isExpanded,
+  onToggleExpand,
+  onExpand,
+  isReordering,
+  onReorderSongs,
+  onOpenCopySet,
+  onOpenAddSong,
+  onOpenLyrics,
+  onOpenEditSong,
+  onDeleteSong,
+}) {
+  const [draggingSong, setDraggingSong] = useState(null);
+  const [dragOverSongKey, setDragOverSongKey] = useState("");
+  const [touchHoldingKey, setTouchHoldingKey] = useState("");
+  const [touchDragOffsetY, setTouchDragOffsetY] = useState(0);
+  const dragSongRef = useRef(null);
+  const touchDragRef = useRef(null);
+
+  const cleanupTouchDrag = useCallback(() => {
+    const active = touchDragRef.current;
+    if (active) {
+      if (active.timerId !== null) {
+        window.clearTimeout(active.timerId);
+      }
+      if (active.onTouchMove) {
+        window.removeEventListener("touchmove", active.onTouchMove);
+      }
+      if (active.onTouchEnd) {
+        window.removeEventListener("touchend", active.onTouchEnd);
+      }
+      if (active.onTouchCancel) {
+        window.removeEventListener("touchcancel", active.onTouchCancel);
+      }
+      if (active.listEl) {
+        active.listEl.style.touchAction = active.prevListTouchAction || "";
+      }
+      if (typeof document !== "undefined") {
+        document.body.style.userSelect = active.prevBodyUserSelect || "";
+      }
+      touchDragRef.current = null;
+    }
+    setTouchHoldingKey("");
+    setTouchDragOffsetY(0);
+    setDraggingSong((prev) => (prev?.isTouch ? null : prev));
+    setDragOverSongKey("");
+  }, []);
+
+  useEffect(() => cleanupTouchDrag, [cleanupTouchDrag]);
+
+  if (!eventItem?.departmentHasSongs) return null;
+
+  const eventSongs = Array.isArray(eventItem.songs) ? eventItem.songs : [];
+
+  if (!canManageEventSongs && eventSongs.length === 0) {
+    return null;
+  }
+
+  const handleSongHandleTouchStart = (e, songIdx) => {
+    if (!canManageEventSongs || isReordering || e.touches.length !== 1) return;
+
+    cleanupTouchDrag();
+    const touch = e.touches[0];
+    const listEl = e.currentTarget.closest("ol");
+    const rowKey = `${sectionId}:${songIdx}`;
+
+    const session = {
+      active: false,
+      timerId: null,
+      fromIndex: songIdx,
+      currentTargetIndex: songIdx,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      lastY: touch.clientY,
+      dragOriginY: touch.clientY,
+      listEl,
+      prevListTouchAction: listEl ? listEl.style.touchAction : "",
+      prevBodyUserSelect:
+        typeof document !== "undefined" ? document.body.style.userSelect : "",
+      rowMidpoints: [],
+      onTouchMove: null,
+      onTouchEnd: null,
+      onTouchCancel: null,
+    };
+
+    const onTouchMove = (moveEvent) => {
+      if (touchDragRef.current !== session) return;
+      const moveTouch = moveEvent.touches[0];
+      if (!moveTouch) return;
+
+      session.lastY = moveTouch.clientY;
+
+      if (!session.active) {
+        const dx = Math.abs(moveTouch.clientX - session.startX);
+        const dy = Math.abs(moveTouch.clientY - session.startY);
+        if (
+          dx > MOBILE_HOLD_MOVE_TOLERANCE_PX ||
+          dy > MOBILE_HOLD_MOVE_TOLERANCE_PX
+        ) {
+          cleanupTouchDrag();
+        }
+        return;
+      }
+
+      if (moveEvent.cancelable) {
+        moveEvent.preventDefault();
+      }
+      setTouchDragOffsetY(moveTouch.clientY - session.dragOriginY);
+
+      if (session.rowMidpoints.length > 0) {
+        let bestIdx = session.fromIndex;
+        let bestDist = Infinity;
+        for (let i = 0; i < session.rowMidpoints.length; i += 1) {
+          const dist = Math.abs(moveTouch.clientY - session.rowMidpoints[i]);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+          }
+        }
+        if (bestIdx !== session.currentTargetIndex) {
+          session.currentTargetIndex = bestIdx;
+          setDragOverSongKey(`${sectionId}:${bestIdx}`);
+        }
+      }
+    };
+
+    const onTouchEnd = () => {
+      if (touchDragRef.current !== session) return;
+      const { active, fromIndex, currentTargetIndex } = session;
+      cleanupTouchDrag();
+      if (active && currentTargetIndex !== fromIndex) {
+        onReorderSongs(eventItem, fromIndex, currentTargetIndex);
+      }
+    };
+
+    const onTouchCancel = () => {
+      if (touchDragRef.current !== session) return;
+      cleanupTouchDrag();
+    };
+
+    session.onTouchMove = onTouchMove;
+    session.onTouchEnd = onTouchEnd;
+    session.onTouchCancel = onTouchCancel;
+    touchDragRef.current = session;
+    setTouchHoldingKey(rowKey);
+
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd);
+    window.addEventListener("touchcancel", onTouchCancel);
+
+    session.timerId = window.setTimeout(() => {
+      if (touchDragRef.current !== session) return;
+      session.active = true;
+      session.dragOriginY = session.lastY;
+
+      if (session.listEl) {
+        session.listEl.style.touchAction = "none";
+        const rows = [
+          ...session.listEl.querySelectorAll('li[data-song-row="true"]'),
+        ];
+        session.rowMidpoints = rows.map((row) => {
+          const rect = row.getBoundingClientRect();
+          return rect.top + rect.height / 2;
+        });
+      }
+
+      if (typeof document !== "undefined") {
+        document.body.style.userSelect = "none";
+      }
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.vibrate === "function"
+      ) {
+        navigator.vibrate(35);
+      }
+
+      setTouchHoldingKey("");
+      setTouchDragOffsetY(0);
+      setDraggingSong({
+        scheduleId: sectionId,
+        index: session.fromIndex,
+        isTouch: true,
+      });
+      setDragOverSongKey(`${sectionId}:${session.fromIndex}`);
+    }, MOBILE_HOLD_TO_DRAG_MS);
+  };
+
+  return (
+    <section
+      className={styles.eventSongsSection}
+      aria-label={`Músicas de ${eventItem.title}`}
+    >
+      <div className={styles.eventSongsHeader}>
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          className={styles.eventSongsToggleBtn}
+          onClick={() => onToggleExpand(sectionId)}
+        >
+          <span className={styles.eventSongsTitleLead}>
+            <MusicIcon className={styles.eventSongsIcon} />
+            <span className={styles.eventSongsTitle}>Músicas do culto</span>
+            <span className={styles.eventSongsCountPill}>
+              {eventSongs.length}
+            </span>
+          </span>
+          <ChevronDownIcon
+            className={`${styles.eventSongsChevron} ${
+              isExpanded ? styles.eventSongsChevronOpen : ""
+            }`}
+          />
+        </button>
+
+        {(copyTargetSchedules.length > 0 || canManageEventSongs) && (
+          <div className={styles.eventSongsActions}>
+            {copyTargetSchedules.length > 0 && (
+              <button
+                type="button"
+                className={styles.eventSongsBtn}
+                onClick={() => onOpenCopySet(eventItem, copyTargetSchedules)}
+              >
+                <SwapIcon />
+                <span>Copiar set</span>
+              </button>
+            )}
+
+            {canManageEventSongs && (
+              <button
+                type="button"
+                className={styles.eventSongsAddBtn}
+                onClick={() => onOpenAddSong(eventItem, () => onExpand(sectionId))}
+              >
+                <PlusIcon />
+                <span>Adicionar música</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {isExpanded &&
+        (eventSongs.length === 0 ? (
+          <p className={styles.eventSongsEmpty}>
+            {canManageEventSongs
+              ? "Nenhuma música adicionada ainda para este culto."
+              : "Nenhuma música adicionada para este culto."}
+          </p>
+        ) : (
+          <ol className={styles.eventSongsList}>
+            {eventSongs.map((song, songIdx) => {
+              const rowKey = `${sectionId}:${songIdx}`;
+              const isBeingDragged =
+                draggingSong?.scheduleId === sectionId &&
+                draggingSong?.index === songIdx;
+              const isTouchDragged =
+                isBeingDragged && Boolean(draggingSong?.isTouch);
+              const isHoldingForDrag = touchHoldingKey === rowKey;
+              const isDropTarget = dragOverSongKey === rowKey && !isBeingDragged;
+
+              return (
+                <li
+                  key={song.id}
+                  data-song-row="true"
+                  draggable={
+                    canManageEventSongs &&
+                    !isReordering &&
+                    !draggingSong?.isTouch
+                  }
+                  style={
+                    isTouchDragged
+                      ? {
+                          transform: `translateY(${touchDragOffsetY}px)`,
+                        }
+                      : undefined
+                  }
+                  className={`${styles.eventSongRow} ${
+                    isBeingDragged && !isTouchDragged
+                      ? styles.eventSongRowDragging
+                      : ""
+                  } ${
+                    isTouchDragged ? styles.eventSongRowTouchDragging : ""
+                  } ${isDropTarget ? styles.eventSongRowDropTarget : ""}`}
+                  onDragStart={(e) => {
+                    if (!canManageEventSongs || isReordering) {
+                      return;
+                    }
+                    const info = {
+                      scheduleId: sectionId,
+                      index: songIdx,
+                    };
+                    dragSongRef.current = info;
+                    setDraggingSong(info);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", song.id);
+                  }}
+                  onDragOver={(e) => {
+                    const active = dragSongRef.current;
+                    if (!active || active.scheduleId !== sectionId) {
+                      return;
+                    }
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    if (dragOverSongKey !== rowKey) {
+                      setDragOverSongKey(rowKey);
+                    }
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverSongKey === rowKey) {
+                      setDragOverSongKey("");
+                    }
+                  }}
+                  onDrop={(e) => {
+                    const active = dragSongRef.current;
+                    if (!active || active.scheduleId !== sectionId) {
+                      return;
+                    }
+                    e.preventDefault();
+                    const fromIdx = active.index;
+                    dragSongRef.current = null;
+                    setDraggingSong(null);
+                    setDragOverSongKey("");
+                    if (fromIdx !== songIdx) {
+                      onReorderSongs(eventItem, fromIdx, songIdx);
+                    }
+                  }}
+                  onDragEnd={() => {
+                    dragSongRef.current = null;
+                    setDraggingSong(null);
+                    setDragOverSongKey("");
+                  }}
+                >
+                  <div className={styles.eventSongLead}>
+                    {canManageEventSongs && (
+                      <button
+                        type="button"
+                        title="Arrastar para reordenar"
+                        aria-label={`Reordenar ${song.title} (no celular, mantenha pressionado para arrastar)`}
+                        disabled={isReordering}
+                        className={`${styles.eventSongDragHandle} ${
+                          isHoldingForDrag
+                            ? styles.eventSongDragHandleHolding
+                            : ""
+                        }`}
+                        onTouchStart={(e) =>
+                          handleSongHandleTouchStart(e, songIdx)
+                        }
+                        onContextMenu={(e) => {
+                          if (touchDragRef.current) {
+                            e.preventDefault();
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "ArrowUp" && songIdx > 0) {
+                            e.preventDefault();
+                            onReorderSongs(eventItem, songIdx, songIdx - 1);
+                          } else if (
+                            e.key === "ArrowDown" &&
+                            songIdx < eventSongs.length - 1
+                          ) {
+                            e.preventDefault();
+                            onReorderSongs(eventItem, songIdx, songIdx + 1);
+                          }
+                        }}
+                      >
+                        <GripVerticalIcon />
+                      </button>
+                    )}
+
+                    <span className={styles.eventSongPos}>{songIdx + 1}</span>
+                    <SongCoverArt
+                      coverUrl={song.coverUrl}
+                      alt={`Capa de ${song.title}`}
+                      size="sm"
+                    />
+                    <div className={styles.eventSongText}>
+                      <div className={styles.eventSongTitleLine}>
+                        <span className={styles.eventSongTitle}>
+                          {song.title}
+                        </span>
+                        {song.musicalKey && (
+                          <span className={styles.eventSongKey}>
+                            Tom {song.musicalKey}
+                          </span>
+                        )}
+                        {song.bpm && (
+                          <span className={styles.eventSongBpm}>
+                            {song.bpm} BPM
+                          </span>
+                        )}
+                      </div>
+                      <span className={styles.eventSongArtist}>
+                        {song.artist}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className={styles.eventSongControls}>
+                    <button
+                      type="button"
+                      className={`${styles.eventSongMiniBtn} ${styles.eventSongLyricsBtn}`}
+                      onClick={() =>
+                        onOpenLyrics(eventItem, song, canManageEventSongs)
+                      }
+                    >
+                      <span>Ver letra</span>
+                    </button>
+
+                    {canManageEventSongs && (
+                      <>
+                        <button
+                          type="button"
+                          title="Editar música"
+                          aria-label={`Editar ${song.title}`}
+                          className={styles.eventSongMiniBtn}
+                          onClick={() => onOpenEditSong(eventItem, song)}
+                        >
+                          <PencilIcon />
+                        </button>
+
+                        <button
+                          type="button"
+                          title="Remover música"
+                          aria-label={`Remover ${song.title}`}
+                          className={styles.eventSongDangerBtn}
+                          onClick={() => onDeleteSong(eventItem, song)}
+                        >
+                          <TrashIcon />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        ))}
+    </section>
+  );
+}
+
 export function MonthlyScheduleView() {
   const {
     activeMinistry,
@@ -332,7 +776,7 @@ export function MonthlyScheduleView() {
     ? "all-ministries"
     : isVolunteer
       ? "my-scales"
-      : "my-ministry";
+      : "all-ministries";
   const [scopeFilter, setScopeFilter] = useState(() => defaultScopeFilter);
 
   const [absenceTargetSchedule, setAbsenceTargetSchedule] = useState(null);
@@ -349,12 +793,6 @@ export function MonthlyScheduleView() {
   const [isExportingSchedule, setIsExportingSchedule] = useState(false);
   const [reorderingSongScheduleId, setReorderingSongScheduleId] = useState("");
   const [expandedSongsScheduleId, setExpandedSongsScheduleId] = useState("");
-  const [draggingSong, setDraggingSong] = useState(null);
-  const [dragOverSongKey, setDragOverSongKey] = useState("");
-  const [touchHoldingKey, setTouchHoldingKey] = useState("");
-  const [touchDragOffsetY, setTouchDragOffsetY] = useState(0);
-  const dragSongRef = useRef(null);
-  const touchDragRef = useRef(null);
 
   const fetchAllScheduleState = useCallback(async () => {
     const startOfMonthIso = getStartOfCurrentMonthIsoInZone(APP_TIME_ZONE);
@@ -727,6 +1165,18 @@ export function MonthlyScheduleView() {
     );
   }, [absenceTargetSchedule, currentUser.id, events, participants]);
 
+  const hasOpenSelfSignupSlots = useCallback(
+    (event) =>
+      Boolean(
+        event.selfSignup &&
+          event.published &&
+          Date.parse(event.scheduleAt) > nowMs &&
+          typeof event.volunteersNeeded === "number" &&
+          event.assignedCount < event.volunteersNeeded
+      ),
+    [nowMs]
+  );
+
   const filteredEvents = useMemo(() => {
     const query = normalizeText(searchQuery);
 
@@ -735,18 +1185,29 @@ export function MonthlyScheduleView() {
         if (activeMinistryId && event.ministryId !== activeMinistryId) {
           return false;
         }
-      } else if (scopeFilter === "my-ministry" && activeMinistryId) {
-        if (event.ministryId !== activeMinistryId) return false;
-      } else if (scopeFilter === "my-scales") {
-        const isAssigned = event.assignments.some(
-          (person) => person.memberId === currentUser.id
-        );
-        if (!isAssigned) return false;
-      } else if (scopeFilter === "open-signup") {
-        if (!event.selfSignup || !event.published) return false;
-      } else if (scopeFilter.startsWith("dept:")) {
-        const deptId = scopeFilter.slice(5);
-        if (event.ministryId !== deptId) return false;
+      } else if (!userIsAdmin) {
+        const belongsToActiveMinistry = activeMinistryId
+          ? event.ministryId === activeMinistryId
+          : userDepartmentIds.includes(event.ministryId);
+        if (!belongsToActiveMinistry) return false;
+      }
+
+      if (!isGeneralManager) {
+        if (scopeFilter === "my-scales") {
+          const isAssigned = event.assignments.some(
+            (person) => person.memberId === currentUser.id
+          );
+          if (isVolunteer) {
+            if (!isAssigned && !hasOpenSelfSignupSlots(event)) return false;
+          } else if (!isAssigned) {
+            return false;
+          }
+        } else if (scopeFilter === "open-signup") {
+          if (!hasOpenSelfSignupSlots(event)) return false;
+        } else if (userIsAdmin && scopeFilter.startsWith("dept:")) {
+          const deptId = scopeFilter.slice(5);
+          if (event.ministryId !== deptId) return false;
+        }
       }
 
       return doesEventMatchSearch(event, query);
@@ -755,9 +1216,13 @@ export function MonthlyScheduleView() {
     activeMinistryId,
     currentUser.id,
     events,
+    hasOpenSelfSignupSlots,
     isGeneralManager,
+    isVolunteer,
     scopeFilter,
     searchQuery,
+    userDepartmentIds,
+    userIsAdmin,
   ]);
 
   const handleOpenSubstitutionDrawer = () => {
@@ -1171,37 +1636,6 @@ export function MonthlyScheduleView() {
     setExpandedSongsScheduleId((prev) => (prev === scheduleId ? "" : scheduleId));
   };
 
-  const cleanupTouchDrag = useCallback(() => {
-    const active = touchDragRef.current;
-    if (active) {
-      if (active.timerId !== null) {
-        window.clearTimeout(active.timerId);
-      }
-      if (active.onTouchMove) {
-        window.removeEventListener("touchmove", active.onTouchMove);
-      }
-      if (active.onTouchEnd) {
-        window.removeEventListener("touchend", active.onTouchEnd);
-      }
-      if (active.onTouchCancel) {
-        window.removeEventListener("touchcancel", active.onTouchCancel);
-      }
-      if (active.listEl) {
-        active.listEl.style.touchAction = active.prevListTouchAction || "";
-      }
-      if (typeof document !== "undefined") {
-        document.body.style.userSelect = active.prevBodyUserSelect || "";
-      }
-      touchDragRef.current = null;
-    }
-    setTouchHoldingKey("");
-    setTouchDragOffsetY(0);
-    setDraggingSong((prev) => (prev?.isTouch ? null : prev));
-    setDragOverSongKey("");
-  }, []);
-
-  useEffect(() => cleanupTouchDrag, [cleanupTouchDrag]);
-
   const handleReorderScheduleSongs = async (eventItem, fromIndex, toIndex) => {
     if (
       !eventItem ||
@@ -1254,143 +1688,85 @@ export function MonthlyScheduleView() {
     broadcastWorkspaceSync();
   };
 
-  const handleSongHandleTouchStart = (
-    e,
-    eventItem,
-    songIdx,
-    canManage,
-    isReordering
-  ) => {
-    if (!canManage || isReordering || e.touches.length !== 1) return;
-
-    cleanupTouchDrag();
-    const touch = e.touches[0];
-    const listEl = e.currentTarget.closest("ol");
-    const rowKey = `${eventItem.id}:${songIdx}`;
-
-    const session = {
-      active: false,
-      timerId: null,
-      eventItem,
-      fromIndex: songIdx,
-      currentTargetIndex: songIdx,
-      startX: touch.clientX,
-      startY: touch.clientY,
-      lastY: touch.clientY,
-      dragOriginY: touch.clientY,
-      listEl,
-      prevListTouchAction: listEl ? listEl.style.touchAction : "",
-      prevBodyUserSelect:
-        typeof document !== "undefined" ? document.body.style.userSelect : "",
-      rowMidpoints: [],
-      onTouchMove: null,
-      onTouchEnd: null,
-      onTouchCancel: null,
-    };
-
-    const onTouchMove = (moveEvent) => {
-      if (touchDragRef.current !== session) return;
-      const moveTouch = moveEvent.touches[0];
-      if (!moveTouch) return;
-
-      session.lastY = moveTouch.clientY;
-
-      if (!session.active) {
-        const dx = Math.abs(moveTouch.clientX - session.startX);
-        const dy = Math.abs(moveTouch.clientY - session.startY);
-        if (
-          dx > MOBILE_HOLD_MOVE_TOLERANCE_PX ||
-          dy > MOBILE_HOLD_MOVE_TOLERANCE_PX
-        ) {
-          cleanupTouchDrag();
-        }
-        return;
-      }
-
-      if (moveEvent.cancelable) {
-        moveEvent.preventDefault();
-      }
-      setTouchDragOffsetY(moveTouch.clientY - session.dragOriginY);
-
-      if (session.rowMidpoints.length > 0) {
-        let bestIdx = session.fromIndex;
-        let bestDist = Infinity;
-        for (let i = 0; i < session.rowMidpoints.length; i += 1) {
-          const dist = Math.abs(moveTouch.clientY - session.rowMidpoints[i]);
-          if (dist < bestDist) {
-            bestDist = dist;
-            bestIdx = i;
-          }
-        }
-        if (bestIdx !== session.currentTargetIndex) {
-          session.currentTargetIndex = bestIdx;
-          setDragOverSongKey(`${session.eventItem.id}:${bestIdx}`);
-        }
-      }
-    };
-
-    const onTouchEnd = () => {
-      if (touchDragRef.current !== session) return;
-      const { active, eventItem: targetEvent, fromIndex, currentTargetIndex } =
-        session;
-      cleanupTouchDrag();
-      if (active && currentTargetIndex !== fromIndex) {
-        handleReorderScheduleSongs(targetEvent, fromIndex, currentTargetIndex);
-      }
-    };
-
-    const onTouchCancel = () => {
-      if (touchDragRef.current !== session) return;
-      cleanupTouchDrag();
-    };
-
-    session.onTouchMove = onTouchMove;
-    session.onTouchEnd = onTouchEnd;
-    session.onTouchCancel = onTouchCancel;
-    touchDragRef.current = session;
-    setTouchHoldingKey(rowKey);
-
-    window.addEventListener("touchmove", onTouchMove, { passive: false });
-    window.addEventListener("touchend", onTouchEnd);
-    window.addEventListener("touchcancel", onTouchCancel);
-
-    session.timerId = window.setTimeout(() => {
-      if (touchDragRef.current !== session) return;
-      session.active = true;
-      session.dragOriginY = session.lastY;
-
-      if (session.listEl) {
-        session.listEl.style.touchAction = "none";
-        const rows = [...session.listEl.querySelectorAll('li[data-song-row="true"]')];
-        session.rowMidpoints = rows.map((row) => {
-          const rect = row.getBoundingClientRect();
-          return rect.top + rect.height / 2;
-        });
-      }
-
-      if (typeof document !== "undefined") {
-        document.body.style.userSelect = "none";
-      }
-      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-        navigator.vibrate(35);
-      }
-
-      setTouchHoldingKey("");
-      setTouchDragOffsetY(0);
-      setDraggingSong({
-        scheduleId: session.eventItem.id,
-        index: session.fromIndex,
-        isTouch: true,
-      });
-      setDragOverSongKey(`${session.eventItem.id}:${session.fromIndex}`);
-    }, MOBILE_HOLD_TO_DRAG_MS);
-  };
-
   const songManageableSchedules = useMemo(
-    () =>
-      events.filter((item) => canManageScheduleSongs(currentUser, item)),
+    () => events.filter((item) => canManageScheduleSongs(currentUser, item)),
     [currentUser, events]
   );
+
+  const nextUserFullEvent = useMemo(
+    () =>
+      nextUserSchedule
+        ? events.find((ev) => ev.id === nextUserSchedule.scheduleId) || null
+        : null,
+    [events, nextUserSchedule]
+  );
+
+  const renderEventSongsSection = (
+    eventItem,
+    { sectionId = eventItem.id } = {}
+  ) => {
+    if (!eventItem?.departmentHasSongs) return null;
+
+    const canManageEventSongs = canManageScheduleSongs(currentUser, eventItem);
+    const eventSongs = Array.isArray(eventItem.songs) ? eventItem.songs : [];
+
+    if (!canManageEventSongs && eventSongs.length === 0) {
+      return null;
+    }
+
+    const copyTargetSchedules =
+      eventSongs.length > 0
+        ? songManageableSchedules.filter((target) => target.id !== eventItem.id)
+        : [];
+
+    return (
+      <EventSongsSection
+        eventItem={eventItem}
+        sectionId={sectionId}
+        canManageEventSongs={canManageEventSongs}
+        copyTargetSchedules={copyTargetSchedules}
+        isExpanded={expandedSongsScheduleId === sectionId}
+        onToggleExpand={toggleSongsSection}
+        onExpand={setExpandedSongsScheduleId}
+        isReordering={reorderingSongScheduleId === eventItem.id}
+        onReorderSongs={handleReorderScheduleSongs}
+        onOpenCopySet={(sourceSchedule, targetSchedules) =>
+          openWorkspaceDrawer("song-copy-set", {
+            sourceSchedule,
+            targetSchedules,
+          })
+        }
+        onOpenAddSong={(schedule, onSaved) =>
+          openWorkspaceDrawer("song-picker", {
+            mode: "create",
+            schedule,
+            onSaved,
+          })
+        }
+        onOpenLyrics={(schedule, song, canManage) =>
+          openWorkspaceDrawer("song-lyrics", {
+            schedule,
+            song,
+            canManage,
+          })
+        }
+        onOpenEditSong={(schedule, song) =>
+          openWorkspaceDrawer("song-picker", {
+            mode: "edit",
+            schedule,
+            song,
+          })
+        }
+        onDeleteSong={(event, song) =>
+          openConfirmModal({
+            type: "delete-song",
+            event,
+            song,
+          })
+        }
+      />
+    );
+  };
 
   const confirmModalText =
     CONFIRM_MODAL_TEXT[confirmModal?.type] ?? CONFIRM_MODAL_TEXT["publish-one"];
@@ -1431,15 +1807,6 @@ export function MonthlyScheduleView() {
     if (scopeFilter.startsWith("dept:")) {
       const deptId = scopeFilter.slice(5);
       return findMinistryNameById(deptId) || uniqueExportMinistries[0] || "Ministério";
-    }
-
-    if (scopeFilter === "my-ministry") {
-      return (
-        (!activeMinistry?.isGlobal && activeMinistry?.name) ||
-        findMinistryNameById(activeMinistryId) ||
-        uniqueExportMinistries[0] ||
-        "Meu Ministério"
-      );
     }
 
     if (scopeFilter === "my-scales") {
@@ -1748,6 +2115,11 @@ export function MonthlyScheduleView() {
               </div>
             )}
 
+            {nextUserFullEvent &&
+              renderEventSongsSection(nextUserFullEvent, {
+                sectionId: `hero:${nextUserFullEvent.id}`,
+              })}
+
             <div className={styles.heroFooterRow}>
               <span className={styles.checkInHint}>
                 <ClockIcon className={styles.checkInIcon} />
@@ -1793,9 +2165,6 @@ export function MonthlyScheduleView() {
                 className={styles.scopeSelect}
                 onChange={(event) => setScopeFilter(event.currentTarget.value)}
               >
-                {!userIsAdmin && activeMinistryId && (
-                  <option value="my-ministry">Escala do meu ministério</option>
-                )}
                 {!isManagementOnly && (
                   <option value="my-scales">Minhas escalas</option>
                 )}
@@ -1859,15 +2228,9 @@ export function MonthlyScheduleView() {
                 <button
                   type="button"
                   className={styles.emptyResetBtn}
-                  onClick={() =>
-                    setScopeFilter(
-                      activeMinistryId ? "my-ministry" : "all-ministries"
-                    )
-                  }
+                  onClick={() => setScopeFilter("all-ministries")}
                 >
-                  {activeMinistryId
-                    ? "Ver escala do meu ministério"
-                    : "Ver escala geral"}
+                  Ver escala geral
                 </button>
               </>
             ) : (
@@ -1924,18 +2287,6 @@ export function MonthlyScheduleView() {
               currentUser,
               event.ministryId
             );
-            const canManageEventSongs = canManageScheduleSongs(
-              currentUser,
-              event
-            );
-            const eventSongs = Array.isArray(event.songs) ? event.songs : [];
-            const isSongsExpanded = expandedSongsScheduleId === event.id;
-            const copyTargetSchedules =
-              eventSongs.length > 0
-                ? songManageableSchedules.filter(
-                    (target) => target.id !== event.id
-                  )
-                : [];
             const isInEditableWindow =
               !scheduleWindow ||
               isScheduleAtInsideWindow(event.scheduleAt, scheduleWindow);
@@ -2144,319 +2495,7 @@ export function MonthlyScheduleView() {
                     </div>
                   )}
 
-                  {event.departmentHasSongs && (
-                    <section
-                      className={styles.eventSongsSection}
-                      aria-label={`Músicas de ${event.title}`}
-                    >
-                      <div className={styles.eventSongsHeader}>
-                        <button
-                          type="button"
-                          aria-expanded={isSongsExpanded}
-                          className={styles.eventSongsToggleBtn}
-                          onClick={() => toggleSongsSection(event.id)}
-                        >
-                          <span className={styles.eventSongsTitleLead}>
-                            <MusicIcon className={styles.eventSongsIcon} />
-                            <span className={styles.eventSongsTitle}>
-                              Músicas do culto
-                            </span>
-                            <span className={styles.eventSongsCountPill}>
-                              {eventSongs.length}
-                            </span>
-                          </span>
-                          <ChevronDownIcon
-                            className={`${styles.eventSongsChevron} ${
-                              isSongsExpanded
-                                ? styles.eventSongsChevronOpen
-                                : ""
-                            }`}
-                          />
-                        </button>
-
-                        {(copyTargetSchedules.length > 0 ||
-                          canManageEventSongs) && (
-                          <div className={styles.eventSongsActions}>
-                            {copyTargetSchedules.length > 0 && (
-                              <button
-                                type="button"
-                                className={styles.eventSongsBtn}
-                                onClick={() =>
-                                  openWorkspaceDrawer("song-copy-set", {
-                                    sourceSchedule: event,
-                                    targetSchedules: copyTargetSchedules,
-                                  })
-                                }
-                              >
-                                <SwapIcon />
-                                <span>Copiar set</span>
-                              </button>
-                            )}
-
-                            {canManageEventSongs && (
-                              <button
-                                type="button"
-                                className={styles.eventSongsAddBtn}
-                                onClick={() =>
-                                  openWorkspaceDrawer("song-picker", {
-                                    mode: "create",
-                                    schedule: event,
-                                    onSaved: () =>
-                                      setExpandedSongsScheduleId(event.id),
-                                  })
-                                }
-                              >
-                                <PlusIcon />
-                                <span>Adicionar música</span>
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-
-                      {isSongsExpanded &&
-                        (eventSongs.length === 0 ? (
-                          <p className={styles.eventSongsEmpty}>
-                            {canManageEventSongs
-                              ? "Nenhuma música adicionada ainda para este culto."
-                              : "Nenhuma música adicionada para este culto."}
-                          </p>
-                        ) : (
-                          <ol className={styles.eventSongsList}>
-                            {eventSongs.map((song, songIdx) => {
-                              const isReordering =
-                                reorderingSongScheduleId === event.id;
-                              const rowKey = `${event.id}:${songIdx}`;
-                              const isBeingDragged =
-                                draggingSong?.scheduleId === event.id &&
-                                draggingSong?.index === songIdx;
-                              const isTouchDragged =
-                                isBeingDragged && Boolean(draggingSong?.isTouch);
-                              const isHoldingForDrag =
-                                touchHoldingKey === rowKey;
-                              const isDropTarget =
-                                dragOverSongKey === rowKey && !isBeingDragged;
-
-                              return (
-                                <li
-                                  key={song.id}
-                                  data-song-row="true"
-                                  draggable={
-                                    canManageEventSongs &&
-                                    !isReordering &&
-                                    !draggingSong?.isTouch
-                                  }
-                                  style={
-                                    isTouchDragged
-                                      ? {
-                                          transform: `translateY(${touchDragOffsetY}px)`,
-                                        }
-                                      : undefined
-                                  }
-                                  className={`${styles.eventSongRow} ${
-                                    isBeingDragged && !isTouchDragged
-                                      ? styles.eventSongRowDragging
-                                      : ""
-                                  } ${
-                                    isTouchDragged
-                                      ? styles.eventSongRowTouchDragging
-                                      : ""
-                                  } ${
-                                    isDropTarget
-                                      ? styles.eventSongRowDropTarget
-                                      : ""
-                                  }`}
-                                  onDragStart={(e) => {
-                                    if (!canManageEventSongs || isReordering) {
-                                      return;
-                                    }
-                                    const info = {
-                                      scheduleId: event.id,
-                                      index: songIdx,
-                                    };
-                                    dragSongRef.current = info;
-                                    setDraggingSong(info);
-                                    e.dataTransfer.effectAllowed = "move";
-                                    e.dataTransfer.setData(
-                                      "text/plain",
-                                      song.id
-                                    );
-                                  }}
-                                  onDragOver={(e) => {
-                                    const active = dragSongRef.current;
-                                    if (!active || active.scheduleId !== event.id) {
-                                      return;
-                                    }
-                                    e.preventDefault();
-                                    e.dataTransfer.dropEffect = "move";
-                                    if (dragOverSongKey !== rowKey) {
-                                      setDragOverSongKey(rowKey);
-                                    }
-                                  }}
-                                  onDragLeave={() => {
-                                    if (dragOverSongKey === rowKey) {
-                                      setDragOverSongKey("");
-                                    }
-                                  }}
-                                  onDrop={(e) => {
-                                    const active = dragSongRef.current;
-                                    if (!active || active.scheduleId !== event.id) {
-                                      return;
-                                    }
-                                    e.preventDefault();
-                                    const fromIdx = active.index;
-                                    dragSongRef.current = null;
-                                    setDraggingSong(null);
-                                    setDragOverSongKey("");
-                                    if (fromIdx !== songIdx) {
-                                      handleReorderScheduleSongs(
-                                        event,
-                                        fromIdx,
-                                        songIdx
-                                      );
-                                    }
-                                  }}
-                                  onDragEnd={() => {
-                                    dragSongRef.current = null;
-                                    setDraggingSong(null);
-                                    setDragOverSongKey("");
-                                  }}
-                                >
-                                  <div className={styles.eventSongLead}>
-                                    {canManageEventSongs && (
-                                      <button
-                                        type="button"
-                                        title="Arrastar para reordenar"
-                                        aria-label={`Reordenar ${song.title} (no celular, mantenha pressionado para arrastar)`}
-                                        disabled={isReordering}
-                                        className={`${styles.eventSongDragHandle} ${
-                                          isHoldingForDrag
-                                            ? styles.eventSongDragHandleHolding
-                                            : ""
-                                        }`}
-                                        onTouchStart={(e) =>
-                                          handleSongHandleTouchStart(
-                                            e,
-                                            event,
-                                            songIdx,
-                                            canManageEventSongs,
-                                            isReordering
-                                          )
-                                        }
-                                        onContextMenu={(e) => {
-                                          if (touchDragRef.current) {
-                                            e.preventDefault();
-                                          }
-                                        }}
-                                        onKeyDown={(e) => {
-                                          if (e.key === "ArrowUp" && songIdx > 0) {
-                                            e.preventDefault();
-                                            handleReorderScheduleSongs(
-                                              event,
-                                              songIdx,
-                                              songIdx - 1
-                                            );
-                                          } else if (
-                                            e.key === "ArrowDown" &&
-                                            songIdx < eventSongs.length - 1
-                                          ) {
-                                            e.preventDefault();
-                                            handleReorderScheduleSongs(
-                                              event,
-                                              songIdx,
-                                              songIdx + 1
-                                            );
-                                          }
-                                        }}
-                                      >
-                                        <GripVerticalIcon />
-                                      </button>
-                                    )}
-
-                                    <span className={styles.eventSongPos}>
-                                      {songIdx + 1}
-                                    </span>
-                                    <SongCoverArt
-                                      coverUrl={song.coverUrl}
-                                      alt={`Capa de ${song.title}`}
-                                      size="sm"
-                                    />
-                                    <div className={styles.eventSongText}>
-                                      <div className={styles.eventSongTitleLine}>
-                                        <span className={styles.eventSongTitle}>
-                                          {song.title}
-                                        </span>
-                                        {song.musicalKey && (
-                                          <span className={styles.eventSongKey}>
-                                            Tom {song.musicalKey}
-                                          </span>
-                                        )}
-                                      </div>
-                                      <span className={styles.eventSongArtist}>
-                                        {song.artist}
-                                        {song.notes ? ` · ${song.notes}` : ""}
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  <div className={styles.eventSongControls}>
-                                    <button
-                                      type="button"
-                                      className={`${styles.eventSongMiniBtn} ${styles.eventSongLyricsBtn}`}
-                                      onClick={() =>
-                                        openWorkspaceDrawer("song-lyrics", {
-                                          schedule: event,
-                                          song,
-                                          canManage: canManageEventSongs,
-                                        })
-                                      }
-                                    >
-                                      <span>Ver letra</span>
-                                    </button>
-
-                                    {canManageEventSongs && (
-                                      <>
-                                        <button
-                                          type="button"
-                                          title="Editar música"
-                                          aria-label={`Editar ${song.title}`}
-                                          className={styles.eventSongMiniBtn}
-                                          onClick={() =>
-                                            openWorkspaceDrawer("song-picker", {
-                                              mode: "edit",
-                                              schedule: event,
-                                              song,
-                                            })
-                                          }
-                                        >
-                                          <PencilIcon />
-                                        </button>
-
-                                        <button
-                                          type="button"
-                                          title="Remover música"
-                                          aria-label={`Remover ${song.title}`}
-                                          className={styles.eventSongDangerBtn}
-                                          onClick={() =>
-                                            openConfirmModal({
-                                              type: "delete-song",
-                                              event,
-                                              song,
-                                            })
-                                          }
-                                        >
-                                          <TrashIcon />
-                                        </button>
-                                      </>
-                                    )}
-                                  </div>
-                                </li>
-                              );
-                            })}
-                          </ol>
-                        ))}
-                    </section>
-                  )}
+                  {renderEventSongsSection(event, { sectionId: event.id })}
 
                   {(canManageThis || canSelfAct || myAttendanceActions) && (
                     <div className={styles.eventActionsBar}>
@@ -2498,27 +2537,29 @@ export function MonthlyScheduleView() {
                             </button>
                           )}
 
-                          <button
-                            type="button"
-                            className={`${styles.cardActionButton} ${styles.cardEditButton}`}
-                            onClick={() => openEditScheduleDrawer(event)}
-                          >
-                            <PencilIcon />
-                            <span>Editar</span>
-                          </button>
+                          <div className={styles.eventManageActionsRow}>
+                            {(!event.agendaEventId || isManagementOnly) && (
+                              <button
+                                type="button"
+                                className={`${styles.cardActionButton} ${styles.cardDeleteButton}`}
+                                onClick={() =>
+                                  openConfirmModal({ type: "delete", event })
+                                }
+                              >
+                                <TrashIcon />
+                                <span>Excluir</span>
+                              </button>
+                            )}
 
-                          {(!event.agendaEventId || isManagementOnly) && (
                             <button
                               type="button"
-                              className={`${styles.cardActionButton} ${styles.cardDeleteButton}`}
-                              onClick={() =>
-                                openConfirmModal({ type: "delete", event })
-                              }
+                              className={`${styles.cardActionButton} ${styles.cardEditButton}`}
+                              onClick={() => openEditScheduleDrawer(event)}
                             >
-                              <TrashIcon />
-                              <span>Excluir</span>
+                              <PencilIcon />
+                              <span>Editar</span>
                             </button>
-                          )}
+                          </div>
                         </>
                       )}
                     </div>

@@ -15,6 +15,7 @@ import {
 import {
   addSongToSchedule,
   lookupSongLyrics,
+  lookupTrackDetails,
   searchDeezerCatalog,
   updateSongInSchedule,
 } from "@/features/songs/services/songsService";
@@ -50,7 +51,7 @@ export function SongPickerDrawer({
   const titleInputId = useId();
   const artistInputId = useId();
   const keyInputId = useId();
-  const notesInputId = useId();
+  const bpmInputId = useId();
   const lyricsInputId = useId();
 
   const dialogRef = useRef(null);
@@ -58,6 +59,9 @@ export function SongPickerDrawer({
   const audioRef = useRef(null);
   const searchSeqRef = useRef(0);
   const lyricsSeqRef = useRef(0);
+  const detailsSeqRef = useRef(0);
+  const keyEditedRef = useRef(false);
+  const bpmEditedRef = useRef(false);
   const isCleaningUpRef = useRef(false);
 
   const [catalogQuery, setCatalogQuery] = useState("");
@@ -87,13 +91,16 @@ export function SongPickerDrawer({
   const [musicalKey, setMusicalKey] = useState(() =>
     isEditing ? song?.musicalKey || "" : ""
   );
-  const [notes, setNotes] = useState(() => (isEditing ? song?.notes || "" : ""));
+  const [bpm, setBpm] = useState(() =>
+    isEditing && song?.bpm != null ? String(song.bpm) : ""
+  );
   const [lyrics, setLyrics] = useState(() =>
     isEditing ? song?.lyrics || "" : ""
   );
   const [lyricsSource, setLyricsSource] = useState(() =>
     isEditing ? song?.lyricsSource || "" : ""
   );
+  const [isLoadingTrackDetails, setIsLoadingTrackDetails] = useState(false);
   const [isLoadingLyrics, setIsLoadingLyrics] = useState(false);
   const [lyricsStatusNote, setLyricsStatusNote] = useState("");
   const [formError, setFormError] = useState("");
@@ -226,6 +233,27 @@ export function SongPickerDrawer({
     [scheduleId]
   );
 
+  const fetchTrackDetailsForTrack = useCallback(
+    async (deezerTrackId) => {
+      if (!deezerTrackId || !scheduleId) return;
+      const reqId = ++detailsSeqRef.current;
+      setIsLoadingTrackDetails(true);
+      const res = await lookupTrackDetails({ scheduleId, deezerTrackId });
+      if (reqId !== detailsSeqRef.current) return;
+      setIsLoadingTrackDetails(false);
+
+      if (res.ok && res.data) {
+        if (!keyEditedRef.current && res.data.musicalKey) {
+          setMusicalKey(res.data.musicalKey);
+        }
+        if (!bpmEditedRef.current && res.data.bpm != null) {
+          setBpm(String(res.data.bpm));
+        }
+      }
+    },
+    [scheduleId]
+  );
+
   const handleSelectTrack = (track) => {
     stopPreview();
     setShowFormFields(true);
@@ -236,10 +264,15 @@ export function SongPickerDrawer({
     setCoverUrl(track.coverUrl || "");
     setDeezerLink(track.deezerLink || "");
     setDurationSeconds(track.durationSeconds || null);
+    keyEditedRef.current = false;
+    bpmEditedRef.current = false;
+    setMusicalKey("");
+    setBpm("");
     setLyrics("");
     setLyricsSource("");
     setFormError("");
 
+    fetchTrackDetailsForTrack(track.deezerTrackId);
     fetchLyricsForTrack({
       title: track.title,
       artist: track.artist,
@@ -283,6 +316,22 @@ export function SongPickerDrawer({
       return;
     }
 
+    const cleanBpm = bpm.trim();
+    let parsedBpm = null;
+    if (cleanBpm) {
+      const numericBpm = Number(cleanBpm);
+      if (
+        !Number.isInteger(numericBpm) ||
+        numericBpm < 20 ||
+        numericBpm > 300
+      ) {
+        setShowFormFields(true);
+        setFormError("Informe um BPM válido entre 20 e 300.");
+        return;
+      }
+      parsedBpm = numericBpm;
+    }
+
     const cleanLyrics = lyrics.trim();
     const resolvedSource = cleanLyrics
       ? lyricsSource || "MANUAL"
@@ -297,7 +346,7 @@ export function SongPickerDrawer({
       deezerLink: deezerLink.trim() || null,
       durationSeconds: durationSeconds || null,
       musicalKey: musicalKey.trim() || null,
-      notes: notes.trim() || null,
+      bpm: parsedBpm,
       lyrics: cleanLyrics || null,
       lyricsSource: resolvedSource,
     };
@@ -588,29 +637,39 @@ export function SongPickerDrawer({
                     type="text"
                     maxLength={20}
                     value={musicalKey}
-                    placeholder="Ex.: G, Bb, D#m"
-                    className={styles.input}
-                    onChange={(event) =>
-                      setMusicalKey(event.currentTarget.value)
+                    placeholder={
+                      isLoadingTrackDetails ? "Buscando..." : "Ex.: G, Bb, D#m"
                     }
+                    className={styles.input}
+                    onChange={(event) => {
+                      keyEditedRef.current = true;
+                      setMusicalKey(event.currentTarget.value);
+                    }}
                   />
                 </div>
 
                 <div className={styles.fieldGroup}>
                   <div className={styles.fieldLabelRow}>
-                    <label htmlFor={notesInputId} className={styles.fieldLabel}>
-                      Observação
+                    <label htmlFor={bpmInputId} className={styles.fieldLabel}>
+                      BPM
                     </label>
                     <span className={styles.optionalTag}>Opcional</span>
                   </div>
                   <input
-                    id={notesInputId}
-                    type="text"
-                    maxLength={255}
-                    value={notes}
-                    placeholder="Ex.: Ministro: Ana · BPM 72"
+                    id={bpmInputId}
+                    type="number"
+                    inputMode="numeric"
+                    min={20}
+                    max={300}
+                    step={1}
+                    value={bpm}
+                    placeholder={isLoadingTrackDetails ? "Buscando..." : "Ex.: 72"}
                     className={styles.input}
-                    onChange={(event) => setNotes(event.currentTarget.value)}
+                    onChange={(event) => {
+                      bpmEditedRef.current = true;
+                      setBpm(event.currentTarget.value);
+                      if (formError) setFormError("");
+                    }}
                   />
                 </div>
               </div>

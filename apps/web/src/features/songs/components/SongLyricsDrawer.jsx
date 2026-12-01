@@ -189,9 +189,14 @@ export function SongLyricsDrawer({
                 {durationText}
               </p>
             )}
-            {song.musicalKey && (
+            {(song.musicalKey || song.bpm) && (
               <div className={styles.lyricsBadgesRow}>
-                <span className={styles.keyPill}>Tom {song.musicalKey}</span>
+                {song.musicalKey && (
+                  <span className={styles.keyPill}>Tom {song.musicalKey}</span>
+                )}
+                {song.bpm && (
+                  <span className={styles.bpmPill}>{song.bpm} BPM</span>
+                )}
               </div>
             )}
             {dateLabel && (
@@ -199,12 +204,6 @@ export function SongLyricsDrawer({
             )}
           </div>
         </div>
-
-        {song.notes && (
-          <div className={styles.notesCallout}>
-            <strong>Observações:</strong> {song.notes}
-          </div>
-        )}
 
         <div className={styles.lyricsToolbar}>
           <span className={styles.fieldLabel}>Letra completa</span>

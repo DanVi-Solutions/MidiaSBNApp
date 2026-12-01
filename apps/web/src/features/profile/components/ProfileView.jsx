@@ -82,6 +82,7 @@ export function ProfileView() {
     refreshParticipants,
     notifySchedulesChanged,
     updateCurrentUser,
+    setUnsavedChangesNotice,
   } = usePrivateWorkspace();
 
   const profileFormId = useId();
@@ -118,8 +119,29 @@ export function ProfileView() {
 
   const [nameDraft, setNameDraft] = useState(null);
   const [usernameDraft, setUsernameDraft] = useState(null);
+  const [themePreferenceDraft, setThemePreferenceDraft] = useState(null);
   const fullName = nameDraft ?? (currentUser.name || "");
   const username = usernameDraft ?? initialUsername;
+  const selectedThemePreference = themePreferenceDraft ?? preference;
+
+  const hasNameChanged = fullName.trim() !== (currentUser.name || "").trim();
+  const hasUsernameChanged = normalizeUsername(username) !== initialUsername;
+  const hasThemeChanged = selectedThemePreference !== preference;
+  const hasUnsavedChanges =
+    hasNameChanged || hasUsernameChanged || hasThemeChanged;
+
+  useEffect(() => {
+    setUnsavedChangesNotice(
+      hasUnsavedChanges
+        ? {
+            title: "Alterações não salvas.",
+            description:
+              'Suas alterações no perfil ainda não foram salvas. Clique em "Salvar alterações" para aplicar.',
+          }
+        : null
+    );
+    return () => setUnsavedChangesNotice(null);
+  }, [hasUnsavedChanges, setUnsavedChangesNotice]);
 
   const [fullNameError, setFullNameError] = useState("");
   const [usernameError, setUsernameError] = useState("");
@@ -222,7 +244,7 @@ export function ProfileView() {
 
   const handleSaveProfile = async (event) => {
     event.preventDefault();
-    if (isSaving) return;
+    if (isSaving || !hasUnsavedChanges) return;
 
     fullNameTouchedRef.current = true;
     usernameTouchedRef.current = true;
@@ -270,6 +292,14 @@ export function ProfileView() {
     }
 
     if (!payload.name && !payload.username) {
+      if (hasThemeChanged) {
+        setThemePreference(selectedThemePreference);
+        setThemePreferenceDraft(null);
+        setIsSaving(false);
+        announce("Preferência de aparência salva com sucesso.");
+        toast.success("Alterações de perfil salvas com sucesso.");
+        return;
+      }
       setIsSaving(false);
       toast.success("Nenhuma alteração pendente.");
       return;
@@ -291,6 +321,11 @@ export function ProfileView() {
         );
       }
       return;
+    }
+
+    if (hasThemeChanged) {
+      setThemePreference(selectedThemePreference);
+      setThemePreferenceDraft(null);
     }
 
     setNameDraft(null);
@@ -430,7 +465,7 @@ export function ProfileView() {
         <button
           type="submit"
           form={profileFormId}
-          disabled={isSaving}
+          disabled={isSaving || !hasUnsavedChanges}
           aria-busy={isSaving}
           className={styles.saveButton}
         >
@@ -694,8 +729,8 @@ export function ProfileView() {
                   Icon: MoonIcon,
                   message: "Modo escuro ativado.",
                 },
-              ].map(({ id: optionId, label, badge, description, Icon, message }) => {
-                const isSelected = preference === optionId;
+              ].map(({ id: optionId, label, badge, description, Icon }) => {
+                const isSelected = selectedThemePreference === optionId;
                 return (
                   <button
                     key={optionId}
@@ -706,12 +741,12 @@ export function ProfileView() {
                       isSelected ? styles.themeOptionActive : ""
                     }`}
                     onClick={() => {
-                      if (preference === optionId) {
+                      if (selectedThemePreference === optionId) {
                         return;
                       }
-                      setThemePreference(optionId);
-                      announce(message);
-                      toast.success(message);
+                      setThemePreferenceDraft(
+                        optionId === preference ? null : optionId
+                      );
                     }}
                   >
                     <span className={styles.themeOptionIcon} aria-hidden="true">

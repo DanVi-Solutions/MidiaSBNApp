@@ -395,6 +395,20 @@ export function PrivateShell({ children }) {
   const [isLoadingRecurringEvents, setIsLoadingRecurringEvents] = useState(false);
   const [recurringEventsError, setRecurringEventsError] = useState("");
   const [maintenanceMode, setMaintenanceMode] = useState(false);
+  const [unsavedChangesNoticeState, setUnsavedChangesNoticeState] =
+    useState(null);
+
+  const setUnsavedChangesNotice = useCallback(
+    (notice) => {
+      setUnsavedChangesNoticeState(notice ? { pathname, notice } : null);
+    },
+    [pathname]
+  );
+
+  const unsavedChangesNotice =
+    unsavedChangesNoticeState?.pathname === pathname
+      ? unsavedChangesNoticeState.notice
+      : null;
 
   useEffect(() => {
     authStatusRef.current = authStatus;
@@ -1441,6 +1455,8 @@ export function PrivateShell({ children }) {
         openWorkspaceCodeModal,
         maintenanceMode,
         setMaintenanceMode,
+        unsavedChangesNotice,
+        setUnsavedChangesNotice,
       }}
     >
       <div className={styles.workspace}>
@@ -1619,6 +1635,23 @@ export function PrivateShell({ children }) {
                     Gerenciar em Configurações
                   </Link>
                 )}
+              </div>
+            </div>
+          )}
+
+          {unsavedChangesNotice && (
+            <div className={styles.unsavedNotice} role="status" aria-live="polite">
+              <div className={styles.maintenanceNoticeInner}>
+                <span className={styles.maintenanceNoticeIcon} aria-hidden="true">
+                  <AlertTriangleIcon />
+                </span>
+                <p className={styles.maintenanceNoticeText}>
+                  <strong>
+                    {unsavedChangesNotice.title || "Alterações não salvas."}
+                  </strong>{" "}
+                  {unsavedChangesNotice.description ||
+                    'Clique em "Salvar alterações" para aplicar suas mudanças.'}
+                </p>
               </div>
             </div>
           )}

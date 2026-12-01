@@ -34,6 +34,11 @@ export const trackPreviewResult = z.object({
   previewUrl: z.string().nullable(),
 });
 
+export const trackDetailsResult = z.object({
+  bpm: z.number().int().nullable(),
+  musicalKey: z.string().nullable(),
+});
+
 export const scheduleSong = z.object({
   id: z.uuid(),
   scheduleId: z.uuid(),
@@ -46,6 +51,7 @@ export const scheduleSong = z.object({
   deezerLink: z.string().nullable(),
   durationSeconds: z.number().int().nullable(),
   musicalKey: z.string().nullable(),
+  bpm: z.number().int().nullable(),
   notes: z.string().nullable(),
   lyrics: z.string().nullable(),
   lyricsSource: z.string().nullable(),

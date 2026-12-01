@@ -49,6 +49,14 @@ const deezerLinkField = optionalHttpsUrl("Link do Deezer deve ser uma URL https:
 
 const lyricsText = z.string().max(30000, "Letra muito longa").nullable().optional();
 
+const bpmField = z
+  .number()
+  .int("BPM deve ser um número inteiro")
+  .min(20, "BPM deve estar entre 20 e 300")
+  .max(300, "BPM deve estar entre 20 e 300")
+  .nullable()
+  .optional();
+
 export const scheduleIdParams = z.object({
   scheduleId: uuidParam("ID da escala"),
 });
@@ -78,6 +86,14 @@ export const lyricsLookupQuery = z.object({
   duration: z.coerce.number().int().positive().max(36000).optional(),
 });
 
+export const trackDetailsQuery = z.object({
+  scheduleId: uuidParam("ID da escala"),
+  deezerTrackId: z
+    .string()
+    .trim()
+    .regex(/^\d{1,30}$/, "ID de faixa inválido"),
+});
+
 export const createSongItemBody = z.object({
   title: songTitle,
   artist: songArtist,
@@ -87,6 +103,7 @@ export const createSongItemBody = z.object({
   deezerLink: deezerLinkField,
   durationSeconds: z.number().int().positive().max(36000).nullable().optional(),
   musicalKey: optionalShortText(20),
+  bpm: bpmField,
   notes: optionalShortText(255),
   lyrics: lyricsText,
   lyricsSource: optionalShortText(30),
@@ -102,6 +119,7 @@ export const updateSongItemBody = z
     deezerLink: deezerLinkField,
     durationSeconds: z.number().int().positive().max(36000).nullable().optional(),
     musicalKey: optionalShortText(20),
+    bpm: bpmField,
     notes: optionalShortText(255),
     lyrics: lyricsText,
     lyricsSource: optionalShortText(30),

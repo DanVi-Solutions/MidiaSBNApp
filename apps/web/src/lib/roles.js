@@ -453,7 +453,9 @@ export function canManageScheduleSongs(actor, scheduleEvent) {
   return assignments.some(
     (person) =>
       (person.memberId || person.credential?.id) === actor.id &&
-      person.changeStatus !== "DECLINED"
+      person.changeStatus !== "DECLINED" &&
+      person.changeStatus !== "REQUESTED" &&
+      Boolean(person.confirmedAt)
   );
 }
 

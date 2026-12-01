@@ -52,14 +52,21 @@ function startOfTodayInAppZone(now = new Date()) {
   return new Date(utcMidnight - (asUtc - utcMidnight));
 }
 
+function isConfirmedAssignment(entry, actorId) {
+  return (
+    entry.credentialId === actorId &&
+    entry.changeStatus !== "DECLINED" &&
+    entry.changeStatus !== "REQUESTED" &&
+    Boolean(entry.confirmedAt)
+  );
+}
+
 export function canActorManageScheduleSongs(auth, schedule) {
   if (!auth || !schedule?.department?.hasSongs) return false;
   if (isAdmin(auth)) return true;
   if (!participatesIn(auth, schedule.departmentId)) return false;
   if (isAtLeast(auth.role, ROLES.DEPARTMENT_MANAGER)) return true;
-  return (schedule.credentials || []).some(
-    (entry) => entry.credentialId === auth.id && entry.changeStatus !== "DECLINED",
-  );
+  return (schedule.credentials || []).some((entry) => isConfirmedAssignment(entry, auth.id));
 }
 
 export function createSongsService({
@@ -95,13 +102,17 @@ export function createSongsService({
       throw AppError.notFound("Escala não encontrada");
     }
 
-    const isActivelyAssigned = (schedule.credentials || []).some(
-      (entry) => entry.credentialId === auth.id && entry.changeStatus !== "DECLINED",
-    );
+    const myEntry = (schedule.credentials || []).find((entry) => entry.credentialId === auth.id);
 
-    if (!isActivelyAssigned) {
+    if (!myEntry || myEntry.changeStatus === "DECLINED" || myEntry.changeStatus === "REQUESTED") {
       throw AppError.forbidden(
-        "Somente membros escalados neste dia e horário ou líderes a partir de Gerente do Ministério podem gerenciar as músicas deste culto",
+        "Somente membros escalados e confirmados neste dia e horário ou líderes a partir de Gerente do Ministério podem gerenciar as músicas deste culto",
+      );
+    }
+
+    if (!myEntry.confirmedAt) {
+      throw AppError.forbidden(
+        "Confirme sua presença nesta escala antes de gerenciar as músicas deste culto",
       );
     }
 
@@ -144,6 +155,11 @@ export function createSongsService({
       return catalog.getTrackPreview(deezerTrackId);
     },
 
+    async getTrackDetails(auth, { scheduleId, deezerTrackId }) {
+      await findAuthorizedScheduleOrThrow(auth, scheduleId);
+      return catalog.fetchTrackDetails(deezerTrackId);
+    },
+
     async addSong(auth, scheduleId, payload) {
       await findAuthorizedScheduleOrThrow(auth, scheduleId);
       return repository.addSong(scheduleId, {
@@ -155,6 +171,7 @@ export function createSongsService({
         deezerLink: cleanOptionalText(payload.deezerLink) ?? null,
         durationSeconds: payload.durationSeconds ?? null,
         musicalKey: cleanOptionalText(payload.musicalKey) ?? null,
+        bpm: payload.bpm ?? null,
         notes: cleanOptionalText(payload.notes) ?? null,
         lyrics: cleanOptionalText(payload.lyrics) ?? null,
         lyricsSource: cleanOptionalText(payload.lyricsSource) ?? null,
@@ -174,6 +191,7 @@ export function createSongsService({
         ...(payload.deezerLink !== undefined && { deezerLink: cleanOptionalText(payload.deezerLink) }),
         ...(payload.durationSeconds !== undefined && { durationSeconds: payload.durationSeconds }),
         ...(payload.musicalKey !== undefined && { musicalKey: cleanOptionalText(payload.musicalKey) }),
+        ...(payload.bpm !== undefined && { bpm: payload.bpm }),
         ...(payload.notes !== undefined && { notes: cleanOptionalText(payload.notes) }),
         ...(payload.lyrics !== undefined && { lyrics: cleanOptionalText(payload.lyrics) }),
         ...(payload.lyricsSource !== undefined && { lyricsSource: cleanOptionalText(payload.lyricsSource) }),

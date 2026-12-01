@@ -18,6 +18,10 @@ export function createSongsController(service = songsService) {
       res.json(await service.getTrackPreview(req.auth, req.validated.params.deezerTrackId));
     },
 
+    async getTrackDetails(req, res) {
+      res.json(await service.getTrackDetails(req.auth, req.validated.query));
+    },
+
     async addSong(req, res) {
       res.status(201).json(await service.addSong(req.auth, req.validated.params.scheduleId, req.validated.body));
     },

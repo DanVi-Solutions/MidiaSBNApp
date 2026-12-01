@@ -20,6 +20,7 @@ const scheduleSong = z.object({
   deezerLink: z.string().nullable(),
   durationSeconds: z.number().int().nullable(),
   musicalKey: z.string().nullable(),
+  bpm: z.number().int().nullable(),
   notes: z.string().nullable(),
   lyrics: z.string().nullable(),
   lyricsSource: z.string().nullable(),

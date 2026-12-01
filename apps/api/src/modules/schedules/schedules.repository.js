@@ -19,7 +19,13 @@ const ownAssignmentSelect = {
   checkedInAt: true,
   credentialChange: { select: { id: true, name: true } },
   schedule: {
-    select: { id: true, name: true, description: true, scheduleAt: true, department: { select: { id: true, name: true } } },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      scheduleAt: true,
+      department: { select: { id: true, name: true, hasSongs: true } },
+    },
   },
 };
 
@@ -35,6 +41,7 @@ const songSelect = {
   deezerLink: true,
   durationSeconds: true,
   musicalKey: true,
+  bpm: true,
   notes: true,
   lyrics: true,
   lyricsSource: true,

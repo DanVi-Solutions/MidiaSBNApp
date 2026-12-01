@@ -35,10 +35,14 @@ function setupSongsFixture() {
     ["sched-louvor", makeActor(ROLES.SCHEDULER_MANAGER, "sched-louvor", ["dept-louvor"])],
     ["vol-louvor-a", makeActor(ROLES.VOLUNTEER, "vol-louvor-a", ["dept-louvor"])],
     ["vol-louvor-b", makeActor(ROLES.VOLUNTEER, "vol-louvor-b", ["dept-louvor"])],
+    ["vol-louvor-unconfirmed", makeActor(ROLES.VOLUNTEER, "vol-louvor-unconfirmed", ["dept-louvor"])],
     ["vol-louvor-declined", makeActor(ROLES.VOLUNTEER, "vol-louvor-declined", ["dept-louvor"])],
+    ["sched-louvor-unconfirmed", makeActor(ROLES.SCHEDULER_MANAGER, "sched-louvor-unconfirmed", ["dept-louvor"])],
     ["mgr-media", makeActor(ROLES.DEPARTMENT_MANAGER, "mgr-media", ["dept-media"])],
     ["vol-media", makeActor(ROLES.VOLUNTEER, "vol-media", ["dept-media"])],
   ]);
+
+  const confirmedAt = new Date("2026-12-01T10:00:00Z");
 
   const schedules = new Map([
     [
@@ -51,8 +55,10 @@ function setupSongsFixture() {
         published: true,
         departmentId: "dept-louvor",
         credentials: [
-          { credentialId: "vol-louvor-a", changeStatus: "NONE" },
-          { credentialId: "vol-louvor-declined", changeStatus: "DECLINED" },
+          { credentialId: "vol-louvor-a", changeStatus: "NONE", confirmedAt },
+          { credentialId: "vol-louvor-unconfirmed", changeStatus: "NONE", confirmedAt: null },
+          { credentialId: "sched-louvor-unconfirmed", changeStatus: "NONE", confirmedAt: null },
+          { credentialId: "vol-louvor-declined", changeStatus: "DECLINED", confirmedAt: null },
         ],
         songs: [],
       },
@@ -67,8 +73,8 @@ function setupSongsFixture() {
         published: true,
         departmentId: "dept-louvor",
         credentials: [
-          { credentialId: "sched-louvor", changeStatus: "NONE" },
-          { credentialId: "vol-louvor-b", changeStatus: "REQUESTED" },
+          { credentialId: "sched-louvor", changeStatus: "NONE", confirmedAt },
+          { credentialId: "vol-louvor-b", changeStatus: "NONE", confirmedAt },
         ],
         songs: [],
       },
@@ -82,7 +88,7 @@ function setupSongsFixture() {
         scheduleAt: new Date("2026-12-10T22:00:00Z"),
         published: false,
         departmentId: "dept-louvor",
-        credentials: [{ credentialId: "sched-louvor", changeStatus: "NONE" }],
+        credentials: [{ credentialId: "sched-louvor", changeStatus: "NONE", confirmedAt }],
         songs: [],
       },
     ],
@@ -95,7 +101,7 @@ function setupSongsFixture() {
         scheduleAt: new Date("2026-12-06T12:00:00Z"),
         published: true,
         departmentId: "dept-media",
-        credentials: [{ credentialId: "vol-media", changeStatus: "NONE" }],
+        credentials: [{ credentialId: "vol-media", changeStatus: "NONE", confirmedAt }],
         songs: [],
       },
     ],
@@ -238,6 +244,7 @@ function setupSongsFixture() {
     searchTracks: jest.fn(async (q) => [{ deezerTrackId: "123", title: q, artist: "Morada" }]),
     fetchLyrics: jest.fn(async () => ({ lyrics: "Santo Espírito...", source: "LRCLIB", sourceUrl: null })),
     getTrackPreview: jest.fn(async (id) => ({ previewUrl: `https://cdn.deezer.com/${id}.mp3` })),
+    fetchTrackDetails: jest.fn(async () => ({ bpm: 72, musicalKey: "G" })),
   };
 
   return {
@@ -256,8 +263,10 @@ describe("songsService per-schedule permissions and upcoming cultos", () => {
     const { people, service, catalog } = setupSongsFixture();
     const volA = people.get("vol-louvor-a");
     const volB = people.get("vol-louvor-b");
+    const volUnconfirmed = people.get("vol-louvor-unconfirmed");
     const volDeclined = people.get("vol-louvor-declined");
     const schedLouvor = people.get("sched-louvor");
+    const schedUnconfirmed = people.get("sched-louvor-unconfirmed");
     const mgrLouvor = people.get("mgr-louvor");
     const gmLouvor = people.get("gm-louvor");
     const volMedia = people.get("vol-media");
@@ -274,9 +283,11 @@ describe("songsService per-schedule permissions and upcoming cultos", () => {
       title: "Lugar Secreto",
       artist: "Gabriela Rocha",
       musicalKey: "G",
+      bpm: 68,
       lyrics: "Tu és tudo o que eu mais quero",
       lyricsSource: "VAGALUME",
     });
+    expect(s1.bpm).toBe(68);
 
     // 2. Same volunteer CANNOT manage songs on another schedule where they are NOT assigned
     await expect(
@@ -286,14 +297,20 @@ describe("songsService per-schedule permissions and upcoming cultos", () => {
       service.searchCatalog(volA, { scheduleId: "sched-louvor-night", q: "Bondade" }),
     ).rejects.toMatchObject({ statusCode: 403 });
 
-    // 3. Declined volunteer CANNOT manage songs even though they appear on the schedule
+    // 3. Assigned volunteer WITHOUT confirmedAt and declined volunteer CANNOT manage songs
+    await expect(
+      service.addSong(volUnconfirmed, "sched-louvor-morning", { title: "Caminho no Deserto", artist: "Soraya" }),
+    ).rejects.toMatchObject({ statusCode: 403 });
     await expect(
       service.addSong(volDeclined, "sched-louvor-morning", { title: "Caminho no Deserto", artist: "Soraya" }),
     ).rejects.toMatchObject({ statusCode: 403 });
 
-    // 4. SCHEDULER_MANAGER CANNOT manage songs when NOT assigned to that specific schedule!
+    // 4. SCHEDULER_MANAGER CANNOT manage songs when NOT assigned or NOT confirmed on that specific schedule
     await expect(
       service.addSong(schedLouvor, "sched-louvor-morning", { title: "Ao Único", artist: "Aline Barros" }),
+    ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      service.addSong(schedUnconfirmed, "sched-louvor-morning", { title: "Ao Único", artist: "Aline Barros" }),
     ).rejects.toMatchObject({ statusCode: 403 });
     await expect(
       service.updateSong(schedLouvor, "sched-louvor-morning", s1.id, { musicalKey: "A" }),
@@ -359,15 +376,21 @@ describe("songsService per-schedule permissions and upcoming cultos", () => {
     ]);
 
     // 11. Copy set permissions:
-    // - Unassigned scheduler manager CANNOT paste set onto sched-louvor-morning
+    // - Unassigned or unconfirmed scheduler manager / volunteer CANNOT paste set onto sched-louvor-morning
     await expect(
       service.copySet(schedLouvor, "sched-louvor-morning", {
         sourceScheduleId: "sched-louvor-night",
         mode: "replace",
       }),
     ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(
+      service.copySet(volUnconfirmed, "sched-louvor-morning", {
+        sourceScheduleId: "sched-louvor-night",
+        mode: "replace",
+      }),
+    ).rejects.toMatchObject({ statusCode: 403 });
 
-    // - Assigned volunteer CAN paste set from another schedule onto THEIR assigned schedule
+    // - Assigned & confirmed volunteer CAN paste set from another schedule onto THEIR assigned schedule (preserving bpm)
     const copiedSongs = await service.copySet(volB, "sched-louvor-night", {
       sourceScheduleId: "sched-louvor-morning",
       mode: "replace",
@@ -377,6 +400,7 @@ describe("songsService per-schedule permissions and upcoming cultos", () => {
       "Lugar Secreto",
       "Santo Pra Sempre",
     ]);
+    expect(copiedSongs.find((s) => s.title === "Lugar Secreto")?.bpm).toBe(68);
 
     // - Append mode keeps existing songs and adds copied ones after
     const appendedSongs = await service.copySet(mgrLouvor, "sched-louvor-night", {
@@ -524,7 +548,39 @@ describe("musicCatalogClient (Deezer + LRCLIB)", () => {
     expect(await client.getTrackPreview("not-a-number")).toEqual({ previewUrl: null });
   });
 
-  test("validates coverUrl and deezerLink as strict https:// URLs on create and update", () => {
+  test("fetches BPM and musical key from Deezer + ReccoBeats with Deezer BPM fallback", async () => {
+    const fetchImpl = jest.fn(async (url) => {
+      if (url === "https://api.deezer.com/track/98765") {
+        return {
+          ok: true,
+          json: async () => ({ bpm: 71.4, isrc: "BR1234567890" }),
+        };
+      }
+      if (url === "https://api.reccobeats.com/v1/audio-features?ids=BR1234567890") {
+        return {
+          ok: true,
+          json: async () => ({ content: [{ tempo: 72.6, key: 7, mode: 1 }] }),
+        };
+      }
+      if (url === "https://api.deezer.com/track/55555") {
+        return {
+          ok: true,
+          json: async () => ({ bpm: 128.2, isrc: "US9999999999" }),
+        };
+      }
+      if (url === "https://api.reccobeats.com/v1/audio-features?ids=US9999999999") {
+        return { ok: false, status: 503, json: async () => ({}) };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+
+    const client = createMusicCatalogClient({ fetchImpl });
+    expect(await client.fetchTrackDetails("98765")).toEqual({ bpm: 73, musicalKey: "G" });
+    expect(await client.fetchTrackDetails("55555")).toEqual({ bpm: 128, musicalKey: null });
+    expect(await client.fetchTrackDetails("invalid")).toEqual({ bpm: null, musicalKey: null });
+  });
+
+  test("validates bpm, coverUrl and deezerLink on create and update", () => {
     const validBase = {
       title: "Bondade de Deus",
       artist: "Isaías Saad",
@@ -533,10 +589,15 @@ describe("musicCatalogClient (Deezer + LRCLIB)", () => {
     expect(
       createSongItemBody.safeParse({
         ...validBase,
+        bpm: 72,
         coverUrl: "https://cdn-images.dzcdn.net/images/cover/abc/250x250-000000-80-0-0.jpg",
         deezerLink: "https://www.deezer.com/track/98765",
       }).success,
     ).toBe(true);
+
+    expect(createSongItemBody.safeParse({ ...validBase, bpm: 10 }).success).toBe(false);
+    expect(createSongItemBody.safeParse({ ...validBase, bpm: 301 }).success).toBe(false);
+    expect(createSongItemBody.safeParse({ ...validBase, bpm: 72.5 }).success).toBe(false);
 
     expect(
       createSongItemBody.safeParse({

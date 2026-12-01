@@ -2,9 +2,27 @@ import { AppError } from "../../shared/errors/AppError.js";
 
 const DEEZER_SEARCH_URL = "https://api.deezer.com/search/track";
 const DEEZER_TRACK_URL = "https://api.deezer.com/track";
+const RECCOBEATS_AUDIO_FEATURES_URL = "https://api.reccobeats.com/v1/audio-features";
 const LRCLIB_GET_URL = "https://lrclib.net/api/get";
 const LRCLIB_SEARCH_URL = "https://lrclib.net/api/search";
 const LRCLIB_USER_AGENT = "ServusApp/1.0 (https://servus.app)";
+
+const PITCH_CLASSES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+
+function normalizeBpm(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return null;
+  const rounded = Math.round(num);
+  return rounded >= 20 && rounded <= 300 ? rounded : null;
+}
+
+function formatPitchClassKey(key, mode) {
+  if (!Number.isInteger(key) || key < 0 || key >= PITCH_CLASSES.length) {
+    return null;
+  }
+  const note = PITCH_CLASSES[key];
+  return mode === 0 ? `${note}m` : note;
+}
 
 export function cleanTrackTitle(rawTitle) {
   return String(rawTitle ?? "")
@@ -180,6 +198,50 @@ export function createMusicCatalogClient({ fetchImpl = globalThis.fetch } = {}) 
           : null;
 
       return { previewUrl };
+    },
+
+    async fetchTrackDetails(deezerTrackId) {
+      const cleanId = String(deezerTrackId ?? "").trim();
+      if (!/^\d{1,30}$/.test(cleanId)) {
+        return { bpm: null, musicalKey: null };
+      }
+
+      const payload = await fetchJsonSafe(
+        fetchImpl,
+        `${DEEZER_TRACK_URL}/${encodeURIComponent(cleanId)}`,
+        { timeoutMs: 6000 },
+      );
+
+      const deezerBpm = normalizeBpm(payload?.bpm);
+      const isrc = typeof payload?.isrc === "string" ? payload.isrc.trim() : "";
+
+      let reccobeatsBpm = null;
+      let musicalKey = null;
+
+      if (isrc) {
+        const rb = await fetchJsonSafe(
+          fetchImpl,
+          `${RECCOBEATS_AUDIO_FEATURES_URL}?ids=${encodeURIComponent(isrc)}`,
+          {
+            headers: { Accept: "application/json" },
+            timeoutMs: 5000,
+          },
+        );
+        const feature = Array.isArray(rb)
+          ? rb[0]
+          : Array.isArray(rb?.content)
+            ? rb.content[0]
+            : null;
+        if (feature) {
+          reccobeatsBpm = normalizeBpm(feature.tempo);
+          musicalKey = formatPitchClassKey(feature.key, feature.mode);
+        }
+      }
+
+      return {
+        bpm: reccobeatsBpm ?? deezerBpm ?? null,
+        musicalKey: musicalKey ?? null,
+      };
     },
   };
 }

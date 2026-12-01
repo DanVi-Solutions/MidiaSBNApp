@@ -138,7 +138,7 @@ export function SongsView() {
     const tokens = normalized.split(/\s+/);
     return songs.filter((song) => {
       const haystack = normalizeText(
-        `${song.title} ${song.artist} ${song.album || ""} ${song.musicalKey || ""} ${song.notes || ""}`
+        `${song.title} ${song.artist} ${song.album || ""} ${song.musicalKey || ""} ${song.bpm ? `${song.bpm} bpm` : ""}`
       );
       return tokens.every((token) => haystack.includes(token));
     });
@@ -421,17 +421,17 @@ export function SongsView() {
                               Tom {song.musicalKey}
                             </span>
                           )}
+                          {song.bpm && (
+                            <span className={styles.bpmPill}>
+                              {song.bpm} BPM
+                            </span>
+                          )}
                         </span>
                         <span className={styles.songSubtitle}>
                           {song.artist}
                           {song.album ? ` · ${song.album}` : ""}
                           {durationText ? ` · ${durationText}` : ""}
                         </span>
-                        {song.notes && (
-                          <span className={styles.songNotesInline}>
-                            Obs.: {song.notes}
-                          </span>
-                        )}
                       </button>
 
                       <div className={styles.songRowActions}>
