@@ -397,7 +397,8 @@ r.patch(
     summary: "Editar ou publicar uma escala",
     description: markdown(
       "Altera nome, descrição, data/hora ou publicação. Envie apenas os campos que quer mudar. O ministério da " +
-        "escala não pode ser trocado.",
+        "escala não pode ser trocado. Escalas geradas pela Agenda Anual (`agendaEventId`) não permitem trocar a data " +
+        "por aqui (apenas o horário na mesma data; a data só pode ser alterada na aba Agenda).",
       "",
       manageRule,
     ),

@@ -23,6 +23,9 @@ export const agendaEvent = z.object({
   times: z.array(z.string()).meta({ example: ["09:00", "19:00"] }),
   startsAt: z.iso.datetime().meta({ description: "Primeiro horário do evento." }),
   published: z.boolean().meta({ description: "`false` = rascunho, visível só para quem edita a agenda e sem escalas." }),
+  advanceSchedulesByOneHour: z.boolean().meta({
+    description: "`true` quando as escalas geradas automaticamente começam 1 hora antes do horário do evento.",
+  }),
   createdBy: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   departments: z.array(
     z.object({

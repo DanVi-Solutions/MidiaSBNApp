@@ -403,6 +403,44 @@
   composes: addTimeButton from "../../recurring-events/components/RecurringEventsView.module.css";
 }
 
+.switchCard {
+  composes: switchCard from "../../schedules/components/MonthlyScheduleView.module.css";
+}
+
+.switchCardActive {
+  composes: switchCardActive from "../../schedules/components/MonthlyScheduleView.module.css";
+}
+
+.switchHeaderRow {
+  composes: switchHeaderRow from "../../schedules/components/MonthlyScheduleView.module.css";
+}
+
+.switchLead {
+  composes: switchLead from "../../schedules/components/MonthlyScheduleView.module.css";
+}
+
+.switchTitle {
+  composes: switchTitle from "../../schedules/components/MonthlyScheduleView.module.css";
+}
+
+.switchHint {
+  composes: switchHint from "../../schedules/components/MonthlyScheduleView.module.css";
+}
+
+.switchInput {
+  composes: switchInput from "../../schedules/components/MonthlyScheduleView.module.css";
+}
+
+.switchInput:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
+}
+
+.switchInput:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .toolbar {
   display: flex;
   flex-direction: column;

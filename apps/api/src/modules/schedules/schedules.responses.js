@@ -52,10 +52,11 @@ const scheduleBase = z.object({
   recurringEventId: z.uuid().nullable().meta({ description: "Evento recorrente que gerou a escala, se houver." }),
   agendaEventId: z.uuid().nullable().meta({
     description:
-      "Evento da Agenda Anual que gerou a escala, se houver. Só o líder geral ou acima pode apagá-la.",
+      "Evento da Agenda Anual que gerou a escala, se houver. Só o líder geral ou acima pode apagá-la, e a data não pode ser alterada na aba de escalas.",
   }),
   agendaSlot: z.string().nullable().meta({
-    description: "Horário do evento na agenda que gerou a escala (a escala nasce uma hora antes). Mudar o horário da escala não altera o evento.",
+    description:
+      "Horário do evento na agenda que gerou a escala (a escala nasce no mesmo horário ou 1 hora antes, conforme configuração do evento na agenda). Mudar o horário da escala não altera o evento.",
     example: "20:00",
   }),
   department,

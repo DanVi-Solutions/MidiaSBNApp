@@ -623,11 +623,11 @@
 }
 
 .heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.55rem;
 }
 
 .heroActionButton {
@@ -1926,6 +1926,14 @@
   font-size: 0.88rem;
 }
 
+.drawerInput:disabled {
+  background-color: var(--surface-subtle-warm);
+  border-color: var(--border-control-alt);
+  color: var(--ink-secondary);
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
 .drawerTextarea {
   min-height: 92px;
   resize: vertical;
@@ -2769,7 +2777,19 @@
   outline-offset: 2px;
 }
 
+.heroActions > button {
+  min-height: 42px;
+  padding: 0.5rem 1.05rem;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  justify-content: center;
+}
+
 @media (pointer: coarse) {
+  .heroActions > button,
+  .heroPrimaryButton,
   .exportScheduleButton,
   .publishAllButton,
   .autoAssignButton,
@@ -2796,14 +2816,26 @@
 }
 
 @media (max-width: 639px) {
-  .heroActions,
   .bannerActions {
     justify-content: stretch;
   }
 
-  .heroActions > button,
   .bannerActions > button {
     flex: 1 1 auto;
+  }
+
+  .heroActions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .heroActions > button {
+    width: 100%;
+    flex: none;
+    min-height: 48px;
   }
 
   .eventActionsBar {

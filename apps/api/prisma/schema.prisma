@@ -357,8 +357,9 @@ model AgendaEvent {
   location    String?  @db.VarChar(120)
   startsAt    DateTime @map("starts_at") @db.Timestamptz(6)
   times       String[] @db.VarChar(5)
-  published   Boolean  @default(false)
-  createdById String?  @map("created_by_id") @db.Uuid
+  published                 Boolean  @default(false)
+  advanceSchedulesByOneHour Boolean  @default(false) @map("advance_schedules_by_one_hour")
+  createdById               String?  @map("created_by_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 

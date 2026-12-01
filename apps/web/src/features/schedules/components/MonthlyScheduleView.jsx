@@ -1192,22 +1192,16 @@ export function MonthlyScheduleView() {
         if (!belongsToActiveMinistry) return false;
       }
 
-      if (!isGeneralManager) {
-        if (scopeFilter === "my-scales") {
-          const isAssigned = event.assignments.some(
-            (person) => person.memberId === currentUser.id
-          );
-          if (isVolunteer) {
-            if (!isAssigned && !hasOpenSelfSignupSlots(event)) return false;
-          } else if (!isAssigned) {
-            return false;
-          }
-        } else if (scopeFilter === "open-signup") {
-          if (!hasOpenSelfSignupSlots(event)) return false;
-        } else if (userIsAdmin && scopeFilter.startsWith("dept:")) {
-          const deptId = scopeFilter.slice(5);
-          if (event.ministryId !== deptId) return false;
-        }
+      if (scopeFilter === "my-scales") {
+        const isAssigned = event.assignments.some(
+          (person) => person.memberId === currentUser.id
+        );
+        if (!isAssigned && !hasOpenSelfSignupSlots(event)) return false;
+      } else if (scopeFilter === "open-signup") {
+        if (!hasOpenSelfSignupSlots(event)) return false;
+      } else if (userIsAdmin && scopeFilter.startsWith("dept:")) {
+        const deptId = scopeFilter.slice(5);
+        if (event.ministryId !== deptId) return false;
       }
 
       return doesEventMatchSearch(event, query);
@@ -1218,7 +1212,6 @@ export function MonthlyScheduleView() {
     events,
     hasOpenSelfSignupSlots,
     isGeneralManager,
-    isVolunteer,
     scopeFilter,
     searchQuery,
     userDepartmentIds,
@@ -1776,8 +1769,7 @@ export function MonthlyScheduleView() {
     : null;
 
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) ||
-    (!isGeneralManager && scopeFilter !== defaultScopeFilter);
+    Boolean(searchQuery.trim()) || scopeFilter !== defaultScopeFilter;
 
   const handleResetFilters = () => {
     setSearchQuery("");
@@ -1794,15 +1786,6 @@ export function MonthlyScheduleView() {
     const uniqueExportMinistries = [
       ...new Set(publishedFiltered.map((ev) => ev.ministryName).filter(Boolean)),
     ];
-
-    if (isGeneralManager) {
-      return (
-        activeMinistry?.name ||
-        findMinistryNameById(activeMinistryId) ||
-        uniqueExportMinistries[0] ||
-        "Ministério"
-      );
-    }
 
     if (scopeFilter.startsWith("dept:")) {
       const deptId = scopeFilter.slice(5);
@@ -1824,6 +1807,15 @@ export function MonthlyScheduleView() {
         return `${activeMinistry.name} (Vagas abertas)`;
       }
       return "Vagas Abertas";
+    }
+
+    if (isGeneralManager) {
+      return (
+        activeMinistry?.name ||
+        findMinistryNameById(activeMinistryId) ||
+        uniqueExportMinistries[0] ||
+        "Ministério"
+      );
     }
 
     if (uniqueExportMinistries.length === 1) {
@@ -2153,36 +2145,32 @@ export function MonthlyScheduleView() {
         </div>
 
         <div className={styles.filterRightGroup}>
-          {!isGeneralManager && (
-            <>
-              <label htmlFor={scopeSelectId} className="visually-hidden">
-                Filtrar visualização da escala
-              </label>
-              <select
-                id={scopeSelectId}
-                name="scheduleScope"
-                value={scopeFilter}
-                className={styles.scopeSelect}
-                onChange={(event) => setScopeFilter(event.currentTarget.value)}
-              >
-                {!isManagementOnly && (
-                  <option value="my-scales">Minhas escalas</option>
-                )}
-                {!isManagementOnly && (
-                  <option value="open-signup">Vagas abertas</option>
-                )}
-                <option value="all-ministries">
-                  {userIsAdmin ? "Todos os ministérios" : "Escala geral"}
+          <label htmlFor={scopeSelectId} className="visually-hidden">
+            Filtrar visualização da escala
+          </label>
+          <select
+            id={scopeSelectId}
+            name="scheduleScope"
+            value={scopeFilter}
+            className={styles.scopeSelect}
+            onChange={(event) => setScopeFilter(event.currentTarget.value)}
+          >
+            {!userIsAdmin && (
+              <option value="my-scales">Minhas escalas</option>
+            )}
+            {!userIsAdmin && (
+              <option value="open-signup">Vagas abertas</option>
+            )}
+            <option value="all-ministries">
+              {userIsAdmin ? "Todos os ministérios" : "Escala geral"}
+            </option>
+            {userIsAdmin &&
+              userManagedDepartments.map((dept) => (
+                <option key={dept.id} value={`dept:${dept.id}`}>
+                  {dept.name}
                 </option>
-                {userIsAdmin &&
-                  userManagedDepartments.map((dept) => (
-                    <option key={dept.id} value={`dept:${dept.id}`}>
-                      {dept.name}
-                    </option>
-                  ))}
-              </select>
-            </>
-          )}
+              ))}
+          </select>
 
           <span className={styles.eventCount}>
             {filteredEvents.length} evento(s)

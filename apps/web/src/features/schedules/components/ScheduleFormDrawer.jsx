@@ -930,12 +930,11 @@ export function ScheduleFormDrawer({
     setDrawerFormError("");
 
     if (isEditing && event) {
+      const effectiveDateIso = isFromAgenda ? event.dateIso : formDateIso;
       const nextTitleError = validateTitleValue(formTitle);
-      const nextDateError = validateDateIsoValue(
-        formDateIso,
-        todayIso,
-        scheduleWindow
-      );
+      const nextDateError = isFromAgenda
+        ? ""
+        : validateDateIsoValue(effectiveDateIso, todayIso, scheduleWindow);
       const nextTimeError = validateTimeValue(formTime);
       const nextVolError = formSelfSignup
         ? validateVolunteersNeededValue(formVolunteersNeeded)
@@ -944,7 +943,7 @@ export function ScheduleFormDrawer({
       setDirtyFields((prev) => ({
         ...prev,
         title: true,
-        dateIso: true,
+        ...(isFromAgenda ? {} : { dateIso: true }),
         time: true,
         volunteersNeeded: true,
       }));
@@ -961,7 +960,7 @@ export function ScheduleFormDrawer({
         titleInputRef.current?.focus();
         return;
       }
-      if (nextDateError) {
+      if (!isFromAgenda && nextDateError) {
         announce(nextDateError);
         dateInputRef.current?.focus();
         return;
@@ -973,14 +972,15 @@ export function ScheduleFormDrawer({
       }
 
       const scheduleAt = buildIsoDateTimeInZone(
-        formDateIso,
+        effectiveDateIso,
         formTime,
         APP_TIME_ZONE
       );
       if (!scheduleAt) {
         const msg = "Não foi possível montar a data e o horário informados.";
-        setFieldErrors((prev) => ({ ...prev, dateIso: msg }));
-        dateInputRef.current?.focus();
+        const errorKey = isFromAgenda ? "time" : "dateIso";
+        setFieldErrors((prev) => ({ ...prev, [errorKey]: msg }));
+        (isFromAgenda ? timeInputRef : dateInputRef).current?.focus();
         return;
       }
 
@@ -989,9 +989,10 @@ export function ScheduleFormDrawer({
         !isScheduleAtInsideWindow(scheduleAt, scheduleWindow)
       ) {
         const msg = `Horário fora do período liberado: escolha entre agora e ${formatIsoDatePtBr(scheduleWindow.lastEditableDay)}.`;
-        setFieldErrors((prev) => ({ ...prev, dateIso: msg }));
+        const errorKey = isFromAgenda ? "time" : "dateIso";
+        setFieldErrors((prev) => ({ ...prev, [errorKey]: msg }));
         announce(msg);
-        dateInputRef.current?.focus();
+        (isFromAgenda ? timeInputRef : dateInputRef).current?.focus();
         return;
       }
 
@@ -2036,17 +2037,29 @@ export function ScheduleFormDrawer({
                       >
                         Data
                       </label>
-                      <span className={styles.requiredTag}>Obrigatório</span>
+                      <span
+                        className={
+                          isFromAgenda ? styles.optionalTag : styles.requiredTag
+                        }
+                      >
+                        {isFromAgenda ? "Somente leitura" : "Obrigatório"}
+                      </span>
                     </div>
                     <input
                       ref={dateInputRef}
                       id={drawerDateInputId}
                       name="dateIso"
                       type="date"
-                      value={formDateIso}
+                      value={isFromAgenda ? event.dateIso : formDateIso}
                       min={todayIso}
                       max={scheduleWindow?.lastEditableDay || undefined}
-                      required
+                      required={!isFromAgenda}
+                      disabled={isFromAgenda || isSavingSchedule}
+                      title={
+                        isFromAgenda
+                          ? "A data de escalas da Agenda Anual só pode ser alterada na aba Agenda."
+                          : undefined
+                      }
                       aria-invalid={fieldErrors.dateIso ? "true" : "false"}
                       aria-describedby={
                         fieldErrors.dateIso ? drawerDateErrorId : undefined
@@ -2055,6 +2068,7 @@ export function ScheduleFormDrawer({
                         fieldErrors.dateIso ? styles.drawerInputError : ""
                       }`}
                       onChange={(e) => {
+                        if (isFromAgenda) return;
                         const val = e.currentTarget.value;
                         setFormDateIso(val);
                         setDirtyFields((prev) => ({ ...prev, dateIso: true }));
@@ -2065,7 +2079,9 @@ export function ScheduleFormDrawer({
                           setFieldErrors((prev) => ({ ...prev, dateIso: "" }));
                         }
                       }}
-                      onBlur={() => handleFieldBlur("dateIso")}
+                      onBlur={() => {
+                        if (!isFromAgenda) handleFieldBlur("dateIso");
+                      }}
                     />
                     {fieldErrors.dateIso && (
                       <div
@@ -2129,9 +2145,10 @@ export function ScheduleFormDrawer({
 
               {isFromAgenda && (
                 <p className={styles.switchHint}>
-                  Escala criada pela Agenda Anual
-                  {event?.agendaSlot ? ` (evento às ${event.agendaSlot})` : ""}.
-                  Ajustar o horário aqui não muda o evento na agenda.
+                  Escala vinculada à Agenda Anual
+                  {event?.agendaSlot ? ` (evento às ${event.agendaSlot})` : ""}. A
+                  data só pode ser alterada na aba Agenda; o horário pode ser
+                  ajustado aqui sem alterar o evento na agenda.
                 </p>
               )}
 

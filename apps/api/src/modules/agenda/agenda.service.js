@@ -25,6 +25,7 @@ function present(event) {
     times: event.times,
     startsAt: event.startsAt,
     published: event.published,
+    advanceSchedulesByOneHour: Boolean(event.advanceSchedulesByOneHour),
     createdBy: event.createdBy,
     departments: event.departments.map(({ id, name }) => ({ id, name, scheduled: scheduledDepartmentIds.has(id) })),
     createdAt: event.createdAt,
@@ -66,11 +67,11 @@ export function createAgendaService({ repository = agendaRepository, notifier = 
     return { added, removed };
   }
 
-  function planReschedule(keptSchedules, nextDate) {
+  function planReschedule(keptSchedules, nextDate, advanceOneHour) {
     const moves = [];
     const dropped = [];
     for (const schedule of keptSchedules) {
-      const scheduleAt = scheduleAtForSlot(nextDate, schedule.agendaSlot);
+      const scheduleAt = scheduleAtForSlot(nextDate, schedule.agendaSlot, { advanceOneHour });
       if (isInsideWindow(scheduleAt)) moves.push({ id: schedule.id, scheduleAt });
       else dropped.push(schedule);
     }
@@ -142,6 +143,9 @@ export function createAgendaService({ repository = agendaRepository, notifier = 
       const nextTimes = times ?? current.times;
       const dateChanged = nextDate !== currentDate;
       const timesChanged = !sameList(nextTimes, current.times);
+      const currentAdvance = Boolean(current.advanceSchedulesByOneHour);
+      const nextAdvance = data.advanceSchedulesByOneHour ?? currentAdvance;
+      const advanceChanged = nextAdvance !== currentAdvance;
       assertSlotsInsideWindow(nextDate, dateChanged ? nextTimes : difference(nextTimes, current.times));
 
       const { added, removed } = planDepartments(auth, current, departmentIds);
@@ -152,7 +156,24 @@ export function createAgendaService({ repository = agendaRepository, notifier = 
         (schedule) => removed.includes(schedule.department.id) || removedSlots.includes(schedule.agendaSlot),
       );
       const keptSchedules = difference(current.schedules, cancelledSchedules);
-      const { moves, dropped } = dateChanged ? planReschedule(keptSchedules, nextDate) : { moves: [], dropped: [] };
+      const { moves, dropped } = dateChanged
+        ? planReschedule(keptSchedules, nextDate, nextAdvance)
+        : { moves: [], dropped: [] };
+
+      const scheduleTimeUpdates =
+        !dateChanged && advanceChanged
+          ? keptSchedules.flatMap((schedule) => {
+              if (!schedule.agendaSlot) return [];
+              const prevAuto = scheduleAtForSlot(currentDate, schedule.agendaSlot, {
+                advanceOneHour: currentAdvance,
+              });
+              if (schedule.scheduleAt.getTime() !== prevAuto.getTime()) return [];
+              const nextScheduleAt = scheduleAtForSlot(nextDate, schedule.agendaSlot, {
+                advanceOneHour: nextAdvance,
+              });
+              return isInsideWindow(nextScheduleAt) ? [{ id: schedule.id, scheduleAt: nextScheduleAt }] : [];
+            })
+          : [];
 
       const syncedSlotsByDepartment = {};
       for (const department of current.departments) {
@@ -175,6 +196,7 @@ export function createAgendaService({ repository = agendaRepository, notifier = 
         removeDepartmentIds: removed,
         dropScheduleIds: [...cancelledSchedules, ...dropped].map((schedule) => schedule.id),
         moves,
+        scheduleTimeUpdates,
         syncedSlotsByDepartment,
       });
 

@@ -89,6 +89,14 @@ function assertCanDeleteSchedule(auth, schedule) {
   }
 }
 
+function assertCanChangeScheduleDate(current, nextScheduleAt) {
+  if (comesFromAgenda(current) && localDateOf(nextScheduleAt) !== localDateOf(current.scheduleAt)) {
+    throw AppError.forbidden(
+      "A data de escalas vinculadas à Agenda Anual não pode ser alterada aqui. Edite a data na aba Agenda.",
+    );
+  }
+}
+
 const assigneeIdsOf = (schedule) => (schedule.assignments ?? []).map((assignment) => assignment.credential.id);
 
 const OUTDATED_AFTER_LEAVING = [
@@ -432,7 +440,10 @@ export function createSchedulesService({
 
     async update(auth, id, changes) {
       const current = await findEditableSchedule(auth, id);
-      if (changes.scheduleAt) assertInsideWindow(changes.scheduleAt);
+      if (changes.scheduleAt) {
+        assertCanChangeScheduleDate(current, changes.scheduleAt);
+        assertInsideWindow(changes.scheduleAt);
+      }
       ensureVolunteersNeededWhenSelfSignup({
         selfSignup: changes.selfSignup ?? current.selfSignup,
         volunteersNeeded: changes.volunteersNeeded === undefined ? current.volunteersNeeded : changes.volunteersNeeded,

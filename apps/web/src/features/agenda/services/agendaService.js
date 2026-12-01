@@ -62,6 +62,7 @@ export function formatAgendaEventForUi(apiEvent, now = new Date()) {
     departments,
     departmentIds: departments.map((department) => department.id),
     published: Boolean(apiEvent.published),
+    advanceSchedulesByOneHour: Boolean(apiEvent.advanceSchedulesByOneHour),
     isPast: lastSlotAt <= now,
     createdBy: apiEvent.createdBy ?? null,
   };

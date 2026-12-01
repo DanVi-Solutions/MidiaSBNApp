@@ -8,6 +8,7 @@ const eventSelect = {
   startsAt: true,
   times: true,
   published: true,
+  advanceSchedulesByOneHour: true,
   createdAt: true,
   updatedAt: true,
   createdBy: { select: { id: true, name: true } },
@@ -71,7 +72,7 @@ export const agendaRepository = {
     return row.id;
   },
 
-  async update(id, { data, addDepartmentIds, removeDepartmentIds, dropScheduleIds, moves, syncedSlotsByDepartment }) {
+  async update(id, { data, addDepartmentIds, removeDepartmentIds, dropScheduleIds, moves, scheduleTimeUpdates = [], syncedSlotsByDepartment }) {
     await prisma.$transaction(async (tx) => {
       if (dropScheduleIds.length > 0) {
         await tx.schedule.deleteMany({ where: { id: { in: dropScheduleIds } } });
@@ -82,6 +83,12 @@ export const agendaRepository = {
         await tx.schedule.update({
           where: { id: move.id },
           data: { scheduleAt: move.scheduleAt, published: false, attendanceNoticeSentAt: null },
+        });
+      }
+      for (const update of scheduleTimeUpdates) {
+        await tx.schedule.update({
+          where: { id: update.id },
+          data: { scheduleAt: update.scheduleAt, attendanceNoticeSentAt: null },
         });
       }
       if (removeDepartmentIds.length > 0) {
@@ -122,7 +129,9 @@ export const agendaRepository = {
       select: {
         departmentId: true,
         syncedSlots: true,
-        agendaEvent: { select: { id: true, name: true, description: true, startsAt: true, times: true } },
+        agendaEvent: {
+          select: { id: true, name: true, description: true, startsAt: true, times: true, advanceSchedulesByOneHour: true },
+        },
       },
     });
   },

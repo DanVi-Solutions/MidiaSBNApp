@@ -10,5 +10,9 @@ export function slotInstant(dateIso, time) {
   return new Date(zoned.epochMilliseconds);
 }
 
-export const scheduleAtForSlot = (dateIso, time) =>
-  new Date(slotInstant(dateIso, time).getTime() - SCHEDULE_LEAD_MINUTES * 60 * 1000);
+export const scheduleAtForSlot = (dateIso, time, { advanceOneHour = false } = {}) => {
+  const instant = slotInstant(dateIso, time);
+  return advanceOneHour
+    ? new Date(instant.getTime() - SCHEDULE_LEAD_MINUTES * 60 * 1000)
+    : instant;
+};

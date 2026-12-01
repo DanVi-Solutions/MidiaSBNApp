@@ -27,7 +27,7 @@ const times = z
   .transform((values) => [...new Set(values)].sort())
   .meta({
     description:
-      "Horários do evento (HH:mm, no fuso do sistema). Cada horário vira uma escala por ministério, criada uma hora antes do horário do evento.",
+      "Horários do evento (HH:mm, no fuso do sistema). Cada horário vira uma escala por ministério, criada no horário do evento ou 1 hora antes caso `advanceSchedulesByOneHour` esteja ativo.",
     example: ["09:00", "19:00"],
   });
 
@@ -55,6 +55,9 @@ export const createBody = z.object({
   location: location.optional(),
   date,
   times,
+  advanceSchedulesByOneHour: z.boolean().default(false).meta({
+    description: "Quando `true`, as escalas geradas automaticamente para os ministérios começam 1 hora antes do horário do evento.",
+  }),
   departmentIds: departmentIds.default([]),
 });
 
@@ -70,6 +73,9 @@ export const updateBody = z
     published: z.boolean().optional().meta({
       description:
         "`true` publica o evento: ele aparece para todos e os ministérios passam a receber as escalas. Um evento publicado não volta para rascunho.",
+    }),
+    advanceSchedulesByOneHour: z.boolean().optional().meta({
+      description: "Define se as escalas geradas automaticamente começam 1 hora antes do horário do evento.",
     }),
     departmentIds: departmentIds.optional().meta({
       description:

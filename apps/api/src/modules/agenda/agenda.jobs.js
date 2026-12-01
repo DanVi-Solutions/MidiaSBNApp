@@ -18,9 +18,10 @@ export async function scheduleAgendaEvents({ repository = agendaRepository, now 
   const syncedSlotUpdates = [];
   for (const { departmentId, syncedSlots, agendaEvent } of candidates) {
     const date = localDateOf(agendaEvent.startsAt);
+    const advanceOneHour = Boolean(agendaEvent.advanceSchedulesByOneHour);
     const newSlots = agendaEvent.times.filter((time) => {
       if (syncedSlots.includes(time)) return false;
-      return isInsideWindow(scheduleAtForSlot(date, time), window);
+      return isInsideWindow(scheduleAtForSlot(date, time, { advanceOneHour }), window);
     });
     if (newSlots.length === 0) continue;
 
@@ -28,7 +29,7 @@ export async function scheduleAgendaEvents({ repository = agendaRepository, now 
       schedules.push({
         name: agendaEvent.name,
         description: agendaEvent.description,
-        scheduleAt: scheduleAtForSlot(date, time),
+        scheduleAt: scheduleAtForSlot(date, time, { advanceOneHour }),
         departmentId,
         agendaEventId: agendaEvent.id,
         agendaSlot: time,

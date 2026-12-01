@@ -122,6 +122,7 @@ export function AgendaEventFormDrawer({
   const dateInputId = useId();
   const dateErrorId = useId();
   const timesErrorId = useId();
+  const advanceOneHourSwitchId = useId();
   const locationInputId = useId();
   const descriptionInputId = useId();
 
@@ -137,6 +138,9 @@ export function AgendaEventFormDrawer({
   );
   const [timeSlots, setTimeSlots] = useState(() => createSlots(isEditing ? event.times : ["19:00"]));
   const slotIdCounterRef = useRef(timeSlots.length);
+  const [advanceOneHour, setAdvanceOneHour] = useState(() =>
+    isEditing ? Boolean(event.advanceSchedulesByOneHour) : false,
+  );
   const [location, setLocation] = useState(() =>
     isEditing ? event.location : "",
   );
@@ -272,6 +276,8 @@ export function AgendaEventFormDrawer({
         patch.description = trimmed.description || null;
       if (!dateUnchanged) patch.date = dateIso;
       if (!timesUnchanged) patch.times = nextTimes;
+      if (advanceOneHour !== Boolean(event.advanceSchedulesByOneHour))
+        patch.advanceSchedulesByOneHour = advanceOneHour;
       if (!sameIds(selectedIds, event.departmentIds))
         patch.departmentIds = selectedIds;
 
@@ -289,6 +295,7 @@ export function AgendaEventFormDrawer({
         ...(trimmed.description && { description: trimmed.description }),
         date: dateIso,
         times: nextTimes,
+        advanceSchedulesByOneHour: advanceOneHour,
         departmentIds: selectedIds,
       });
     }
@@ -473,6 +480,41 @@ export function AgendaEventFormDrawer({
               </div>
             )}
           </fieldset>
+
+          <div
+            className={`${styles.switchCard} ${
+              advanceOneHour ? styles.switchCardActive : ""
+            }`}
+          >
+            <div className={styles.switchHeaderRow}>
+              <div className={styles.switchLead}>
+                <label
+                  htmlFor={advanceOneHourSwitchId}
+                  className={styles.switchTitle}
+                >
+                  Anteceder 1 hora nas escalas dos ministérios?
+                </label>
+                <p className={styles.switchHint}>
+                  {advanceOneHour
+                    ? "Ativado: as escalas geradas a partir deste evento iniciarão 1 hora antes do horário da agenda (podendo ser editadas depois na aba de escalas)."
+                    : "Desativado: as escalas geradas iniciarão no mesmo horário cadastrado na agenda (podendo ser editadas depois na aba de escalas)."}
+                </p>
+              </div>
+              <input
+                id={advanceOneHourSwitchId}
+                type="checkbox"
+                role="switch"
+                name="advanceSchedulesByOneHour"
+                checked={advanceOneHour}
+                disabled={isSaving}
+                className={styles.switchInput}
+                onChange={(changeEvent) => {
+                  setAdvanceOneHour(changeEvent.currentTarget.checked);
+                  setFormError("");
+                }}
+              />
+            </div>
+          </div>
 
           <div className={styles.fieldGroup}>
             <div className={styles.fieldLabelRow}>
