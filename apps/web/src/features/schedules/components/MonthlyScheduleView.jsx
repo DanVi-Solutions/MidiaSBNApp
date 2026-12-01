@@ -283,6 +283,7 @@ export function MonthlyScheduleView() {
   const roleCode = resolveRoleCode(currentUser);
   const userIsAdmin = isAdmin(currentUser);
   const isGeneralManager = roleCode === ROLES.GENERAL_MANAGER;
+  const isVolunteer = roleCode === ROLES.VOLUNTEER;
   const isManagementOnly = isAtLeast(currentUser, ROLES.GENERAL_MANAGER);
   const userDepartmentIds = useMemo(
     () => getDepartmentIds(currentUser),
@@ -327,10 +328,12 @@ export function MonthlyScheduleView() {
   const [schedulesLoadError, setSchedulesLoadError] = useState("");
 
   const [searchQuery, setSearchQuery] = useState("");
-  const defaultScopeFilter = userIsAdmin ? "all-ministries" : "my-ministry";
-  const [scopeFilter, setScopeFilter] = useState(() =>
-    userIsAdmin ? "all-ministries" : "my-ministry"
-  );
+  const defaultScopeFilter = userIsAdmin
+    ? "all-ministries"
+    : isVolunteer
+      ? "my-scales"
+      : "my-ministry";
+  const [scopeFilter, setScopeFilter] = useState(() => defaultScopeFilter);
 
   const [absenceTargetSchedule, setAbsenceTargetSchedule] = useState(null);
   const [suggestedSubstituteId, setSuggestedSubstituteId] = useState("");
@@ -1842,35 +1845,65 @@ export function MonthlyScheduleView() {
             <span className={styles.emptyIconBadge} aria-hidden="true">
               <CalendarIcon />
             </span>
-            <p className={styles.emptyTitle}>
-              {events.length === 0
-                ? "Nenhuma escala cadastrada ainda"
-                : "Nenhum evento encontrado"}
-            </p>
-            {hasActiveFilters ? (
+            {events.length > 0 &&
+            !hasActiveFilters &&
+            scopeFilter === "my-scales" ? (
               <>
+                <p className={styles.emptyTitle}>
+                  Você não está escalado em nenhum evento
+                </p>
                 <p className={styles.emptyDesc}>
-                  Tente ajustar os termos da busca ou mudar o filtro de
-                  visualização.
+                  Nenhuma das próximas escalas inclui você no momento. Altere
+                  o filtro para visualizar as demais escalas.
                 </p>
                 <button
                   type="button"
                   className={styles.emptyResetBtn}
-                  onClick={handleResetFilters}
+                  onClick={() =>
+                    setScopeFilter(
+                      activeMinistryId ? "my-ministry" : "all-ministries"
+                    )
+                  }
                 >
-                  Limpar filtros
+                  {activeMinistryId
+                    ? "Ver escala do meu ministério"
+                    : "Ver escala geral"}
                 </button>
               </>
-            ) : canManageAny ? (
-              <p className={styles.emptyDesc}>
-                Use o botão <strong>Nova escala</strong> acima para criar uma
-                escala avulsa ou gerar escalas a partir de um culto modelo.
-              </p>
             ) : (
-              <p className={styles.emptyDesc}>
-                As próximas escalas publicadas dos seus ministérios aparecerão
-                aqui.
-              </p>
+              <>
+                <p className={styles.emptyTitle}>
+                  {events.length === 0
+                    ? "Nenhuma escala cadastrada ainda"
+                    : "Nenhum evento encontrado"}
+                </p>
+                {hasActiveFilters ? (
+                  <>
+                    <p className={styles.emptyDesc}>
+                      Tente ajustar os termos da busca ou mudar o filtro de
+                      visualização.
+                    </p>
+                    <button
+                      type="button"
+                      className={styles.emptyResetBtn}
+                      onClick={handleResetFilters}
+                    >
+                      Limpar filtros
+                    </button>
+                  </>
+                ) : canManageAny ? (
+                  <p className={styles.emptyDesc}>
+                    Use o botão <strong>Nova escala</strong> acima para criar
+                    uma escala avulsa ou gerar escalas a partir de um culto
+                    modelo.
+                  </p>
+                ) : (
+                  <p className={styles.emptyDesc}>
+                    As próximas escalas publicadas dos seus ministérios
+                    aparecerão aqui.
+                  </p>
+                )}
+              </>
             )}
           </div>
         ) : (

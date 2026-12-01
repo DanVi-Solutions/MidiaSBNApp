@@ -30,9 +30,9 @@ export const metadata = {
     siteName: "Servus",
     images: [
       {
-        url: "/icons/icon-512.png",
-        width: 512,
-        height: 512,
+        url: "/icons/icon-192.png",
+        width: 192,
+        height: 192,
         alt: "Servus",
         type: "image/png",
       },
