@@ -494,11 +494,13 @@
 .heroTopRow,
 .eventTopRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
+.heroTopRow > :first-child,
 .eventTopRow > :first-child {
   min-width: 0;
 }
@@ -523,6 +525,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
+  flex-shrink: 0;
+  max-width: 100%;
   padding: 0.34rem 0.78rem;
   border-radius: 999px;
   font-size: 0.77rem;
@@ -888,13 +892,6 @@
   }
 
   .eventDateCornerBadges {
-    display: none;
-  }
-}
-
-@media (max-width: 639px) {
-  .desktopOnlyBadge,
-  .eventTopBadgesDesktopOnly {
     display: none;
   }
 }
@@ -3416,5 +3413,10 @@
     flex: 0 0 auto;
     min-width: 36px;
     min-height: 36px;
+  }
+
+  .eventTopBadges .desktopOnlyBadge,
+  .eventTopBadges.eventTopBadgesDesktopOnly {
+    display: none;
   }
 }

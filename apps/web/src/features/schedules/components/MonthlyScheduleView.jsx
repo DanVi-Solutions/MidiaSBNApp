@@ -213,7 +213,7 @@ function describeHeroAttendance(schedule, nowMs) {
         pill:
           schedule.changeStatus === "REJECTED"
             ? { tone: "amber", label: "Indicação recusada" }
-            : { tone: "amber", label: "Confirme sua presença" },
+            : { tone: "amber", label: "Confirme" },
         hint: "Confirme sua presença para liberar o check-in.",
       };
     case ATTENDANCE_PHASE.WAITING_CHECK_IN:
