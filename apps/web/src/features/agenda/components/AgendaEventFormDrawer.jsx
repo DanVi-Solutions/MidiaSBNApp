@@ -496,8 +496,8 @@ export function AgendaEventFormDrawer({
                 </label>
                 <p className={styles.switchHint}>
                   {advanceOneHour
-                    ? "Ativado: as escalas geradas a partir deste evento iniciarão 1 hora antes do horário da agenda (podendo ser editadas depois na aba de escalas)."
-                    : "Desativado: as escalas geradas iniciarão no mesmo horário cadastrado na agenda (podendo ser editadas depois na aba de escalas)."}
+                    ? "Ativado: as escalas geradas a partir deste evento iniciarão 1 hora antes do horário da agenda."
+                    : "Desativado: as escalas geradas iniciarão no mesmo horário cadastrado na agenda."}
                 </p>
               </div>
               <input

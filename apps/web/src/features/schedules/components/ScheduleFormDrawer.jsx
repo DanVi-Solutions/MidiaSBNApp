@@ -2147,8 +2147,7 @@ export function ScheduleFormDrawer({
                 <p className={styles.switchHint}>
                   Escala vinculada à Agenda Anual
                   {event?.agendaSlot ? ` (evento às ${event.agendaSlot})` : ""}. A
-                  data só pode ser alterada na aba Agenda; o horário pode ser
-                  ajustado aqui sem alterar o evento na agenda.
+                  data só pode ser alterada na aba Agenda.
                 </p>
               )}
 
