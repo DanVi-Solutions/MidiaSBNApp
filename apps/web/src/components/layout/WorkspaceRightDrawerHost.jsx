@@ -12,6 +12,10 @@ import { AutoAssignDrawer } from "@/features/schedules/components/AutoAssignDraw
 import { ReplaceDeclinedDrawer } from "@/features/schedules/components/ReplaceDeclinedDrawer";
 import { ScheduleFormDrawer } from "@/features/schedules/components/ScheduleFormDrawer";
 import { SubstitutionDrawer } from "@/features/schedules/components/SubstitutionDrawer";
+import { SongCopySetDrawer } from "@/features/songs/components/SongCopySetDrawer";
+import { SongLyricsDrawer } from "@/features/songs/components/SongLyricsDrawer";
+import { SongPickerDrawer } from "@/features/songs/components/SongPickerDrawer";
+import { UpcomingSetlistsDrawer } from "@/features/songs/components/UpcomingSetlistsDrawer";
 
 export function WorkspaceRightDrawerHost({ activeDrawer, onCloseDrawer }) {
   if (!activeDrawer?.type) return null;
@@ -129,6 +133,46 @@ export function WorkspaceRightDrawerHost({ activeDrawer, onCloseDrawer }) {
         <AutoAssignDrawer
           key={key}
           schedules={payload.schedules}
+          onClose={handleClose}
+        />
+      );
+    case "song-picker":
+      return (
+        <SongPickerDrawer
+          key={key}
+          mode={payload.mode}
+          schedule={payload.schedule}
+          song={payload.song}
+          onSaved={payload.onSaved}
+          onClose={handleClose}
+        />
+      );
+    case "song-lyrics":
+      return (
+        <SongLyricsDrawer
+          key={key}
+          schedule={payload.schedule}
+          song={payload.song}
+          canManage={Boolean(payload.canManage)}
+          onClose={handleClose}
+        />
+      );
+    case "song-copy-set":
+      return (
+        <SongCopySetDrawer
+          key={key}
+          sourceSchedule={payload.sourceSchedule}
+          targetSchedules={payload.targetSchedules}
+          onClose={handleClose}
+        />
+      );
+    case "song-upcoming-setlists":
+      return (
+        <UpcomingSetlistsDrawer
+          key={key}
+          schedules={payload.schedules}
+          selectedScheduleId={payload.selectedScheduleId}
+          onSelectSchedule={payload.onSelectSchedule}
           onClose={handleClose}
         />
       );

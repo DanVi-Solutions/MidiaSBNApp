@@ -102,6 +102,7 @@ model Credential {
   assignedDemands        DemandAssignee[]       @relation("DemandAssignees")
   createdDemands         Demand[]               @relation("DemandCreator")
   createdAgendaEvents    AgendaEvent[]          @relation("AgendaEventCreator")
+  addedScheduleSongs     ScheduleSong[]         @relation("ScheduleSongAddedBy")
 
   @@map("credential")
 }
@@ -126,6 +127,7 @@ model Department {
   name        String  @unique @db.VarChar(80)
   description String? @db.VarChar(255)
   hasDemands  Boolean @default(false) @map("has_demands")
+  hasSongs    Boolean @default(false) @map("has_songs")
 
   credentials     CredentialDepartment[]     @relation("DepartmentCredentials")
   transfersFrom   CredentialDepartment[]     @relation("TransferFrom")
@@ -171,6 +173,7 @@ model Schedule {
 
   credentials   CredentialSchedule[]
   notifications Notification[]
+  songs         ScheduleSong[]
 
   department     Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   recurringEvent RecurringEvent? @relation(fields: [recurringEventId], references: [id], onDelete: SetNull)
@@ -378,4 +381,30 @@ model AgendaEventDepartment {
   @@id([agendaEventId, departmentId])
   @@index([departmentId])
   @@map("agenda_event_department")
+}
+
+model ScheduleSong {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  scheduleId      String   @map("schedule_id") @db.Uuid
+  position        Int      @default(0) @db.SmallInt
+  title           String   @db.VarChar(160)
+  artist          String   @db.VarChar(160)
+  album           String?  @db.VarChar(160)
+  coverUrl        String?  @map("cover_url") @db.VarChar(500)
+  deezerTrackId   String?  @map("deezer_track_id") @db.VarChar(40)
+  deezerLink      String?  @map("deezer_link") @db.VarChar(500)
+  durationSeconds Int?     @map("duration_seconds")
+  musicalKey      String?  @map("musical_key") @db.VarChar(20)
+  notes           String?  @db.VarChar(255)
+  lyrics          String?  @db.Text
+  lyricsSource    String?  @map("lyrics_source") @db.VarChar(30)
+  addedById       String?  @map("added_by_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  schedule Schedule    @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  addedBy  Credential? @relation("ScheduleSongAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@index([scheduleId, position])
+  @@map("schedule_song")
 }

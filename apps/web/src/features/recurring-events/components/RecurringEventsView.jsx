@@ -8,10 +8,10 @@ import {
   AlertCircleIcon,
   AlertTriangleIcon,
   CalendarIcon,
+  ChurchIcon,
   ClockIcon,
   PencilIcon,
   PlusIcon,
-  SwapIcon,
   TrashIcon,
   TrendingUpIcon,
 } from "@/components/ui/icons";
@@ -189,7 +189,7 @@ export function RecurringEventsView() {
     if (!result.ok) {
       const msg =
         result.error ||
-        "Não foi possível excluir o evento recorrente. Tente novamente.";
+        "Não foi possível excluir o culto modelo. Tente novamente.";
       setDeleteError(msg);
       announce(msg);
       return;
@@ -198,7 +198,7 @@ export function RecurringEventsView() {
     deleteDialogRef.current?.close("confirm");
     await refreshRecurringEvents({ silent: true });
     broadcastWorkspaceSync();
-    toast.success(`Evento recorrente "${targetName}" excluído.`);
+    toast.success(`Culto modelo "${targetName}" excluído.`);
   };
 
   const handleOpenPromoteDialog = (item) => {
@@ -244,7 +244,7 @@ export function RecurringEventsView() {
     if (!result.ok) {
       const msg =
         result.error ||
-        "Não foi possível promover o evento recorrente. Tente novamente.";
+        "Não foi possível promover o culto modelo. Tente novamente.";
       setPromoteError(msg);
       announce(msg);
       return;
@@ -254,7 +254,7 @@ export function RecurringEventsView() {
     await refreshRecurringEvents({ silent: true });
     broadcastWorkspaceSync();
     toast.success(
-      `Evento recorrente "${targetName}" promovido para todos os ministérios.`
+      `Culto modelo "${targetName}" promovido para todos os ministérios.`
     );
   };
 
@@ -264,13 +264,13 @@ export function RecurringEventsView() {
         <header className={styles.pageHeader}>
           <div className={styles.headerLead}>
             <p className={styles.pageEyebrow}>PROGRAMAÇÃO FIXA</p>
-            <h1 className={styles.pageTitle}>Eventos recorrentes</h1>
+            <h1 className={styles.pageTitle}>Cultos modelos</h1>
           </div>
         </header>
 
         <div className={styles.restrictedCard}>
           <p className={styles.restrictedTitle}>
-            Os eventos recorrentes estão disponíveis apenas para responsáveis
+            Os cultos modelos estão disponíveis apenas para responsáveis
             das escalas ou líderes.
           </p>
           <div className={styles.restrictedActions}>
@@ -288,11 +288,11 @@ export function RecurringEventsView() {
       <header className={styles.pageHeader}>
         <div className={styles.headerLead}>
           <p className={styles.pageEyebrow}>PROGRAMAÇÃO FIXA</p>
-          <h1 className={styles.pageTitle}>Eventos recorrentes</h1>
+          <h1 className={styles.pageTitle}>Cultos modelos</h1>
           <p className={styles.pageSubtitle}>
             {canCreate
               ? "Cadastre modelos semanais com um ou mais horários no mesmo dia e reutilize-os ao gerar escalas."
-              : "Visualize os eventos recorrentes disponíveis para o seu ministério utilizá-los ao criar escalas."}
+              : "Visualize os cultos modelos disponíveis para o seu ministério utilizá-los ao criar escalas."}
           </p>
         </div>
 
@@ -303,7 +303,7 @@ export function RecurringEventsView() {
             onClick={handleOpenCreateDialog}
           >
             <PlusIcon />
-            <span>Novo evento recorrente</span>
+            <span>Novo culto modelo</span>
           </button>
         )}
       </header>
@@ -314,7 +314,7 @@ export function RecurringEventsView() {
 
       {isLoadingRecurringEvents && recurringEvents.length === 0 ? (
         <div className={styles.emptyState} role="status">
-          <p className={styles.emptyTitle}>Carregando eventos recorrentes...</p>
+          <p className={styles.emptyTitle}>Carregando cultos modelos...</p>
         </div>
       ) : recurringEventsError && recurringEvents.length === 0 ? (
         <div className={styles.restrictedCard} role="alert">
@@ -330,19 +330,19 @@ export function RecurringEventsView() {
       ) : recurringEvents.length === 0 ? (
         <section
           className={styles.emptyState}
-          aria-label="Nenhum evento recorrente"
+          aria-label="Nenhum culto modelo"
         >
           <span className={styles.emptyIconBadge} aria-hidden="true">
-            <SwapIcon />
+            <ChurchIcon />
           </span>
           <h2 className={styles.emptyTitle}>
             {canCreate
-              ? "Nenhum evento recorrente cadastrado ainda"
-              : "Nenhum evento recorrente disponível no momento"}
+              ? "Nenhum culto modelo cadastrado ainda"
+              : "Nenhum culto modelo disponível no momento"}
           </h2>
           {canCreate ? (
             <p className={styles.emptyDesc}>
-              Use o botão <strong>Novo evento recorrente</strong> acima para
+              Use o botão <strong>Novo culto modelo</strong> acima para
               cadastrar cultos e reuniões semanais.
             </p>
           ) : (
@@ -355,7 +355,7 @@ export function RecurringEventsView() {
       ) : (
         <section
           className={styles.grid}
-          aria-label="Lista de eventos recorrentes"
+          aria-label="Lista de cultos modelos"
         >
           {recurringEvents.map((item) => {
             const canEditOrDelete = canManageRecurringEvent(currentUser, item);
@@ -373,7 +373,7 @@ export function RecurringEventsView() {
                   <div className={styles.cardTopRow}>
                     <div className={styles.cardTopLead}>
                       <span className={styles.repeatBadge} aria-hidden="true">
-                        <SwapIcon />
+                        <ChurchIcon />
                       </span>
                       <span
                         title={
@@ -387,7 +387,7 @@ export function RecurringEventsView() {
                             : styles.ministryScopeBadge
                         }
                       >
-                        {item.isGeneral ? "Evento geral" : item.ministryName}
+                        {item.isGeneral ? "Modelo geral" : item.ministryName}
                       </span>
                     </div>
 
@@ -395,8 +395,8 @@ export function RecurringEventsView() {
                       <div className={styles.cardActions}>
                         <button
                           type="button"
-                          aria-label={`Editar evento recorrente ${item.name}`}
-                          title="Editar evento recorrente"
+                          aria-label={`Editar culto modelo ${item.name}`}
+                          title="Editar culto modelo"
                           className={styles.cardIconAction}
                           onClick={() => handleOpenEditDialog(item)}
                         >
@@ -404,8 +404,8 @@ export function RecurringEventsView() {
                         </button>
                         <button
                           type="button"
-                          aria-label={`Excluir evento recorrente ${item.name}`}
-                          title="Excluir evento recorrente"
+                          aria-label={`Excluir culto modelo ${item.name}`}
+                          title="Excluir culto modelo"
                           className={`${styles.cardIconAction} ${styles.cardIconActionDanger}`}
                           onClick={() => handleOpenDeleteDialog(item)}
                         >
@@ -474,7 +474,7 @@ export function RecurringEventsView() {
         </section>
       )}
 
-      {/* Native Confirmation Modal (<dialog>): Excluir evento recorrente */}
+      {/* Native Confirmation Modal (<dialog>): Excluir culto modelo */}
       <dialog
         ref={deleteDialogRef}
         closedby="any"
@@ -495,14 +495,14 @@ export function RecurringEventsView() {
             </span>
             <div>
               <h2 id={deleteModalTitleId} className={styles.modalTitle}>
-                Excluir evento recorrente?
+                Excluir culto modelo?
               </h2>
               <p id={deleteModalDescId} className={styles.modalSubtitle}>
                 O modelo{" "}
                 <strong>
                   {pendingDeleteEvent ? pendingDeleteEvent.name : ""}
                 </strong>{" "}
-                será removido da programação fixa semanal. As escalas já geradas
+                será removido da lista de cultos modelos. As escalas já geradas
                 por ele continuarão existindo.
               </p>
             </div>
@@ -531,13 +531,13 @@ export function RecurringEventsView() {
               aria-busy={isDeleting}
               className={styles.modalDangerButton}
             >
-              {isDeleting ? "Excluindo..." : "Excluir evento"}
+              {isDeleting ? "Excluindo..." : "Excluir modelo"}
             </button>
           </div>
         </form>
       </dialog>
 
-      {/* Native Confirmation Modal (<dialog>): Promover evento recorrente */}
+      {/* Native Confirmation Modal (<dialog>): Promover culto modelo */}
       <dialog
         ref={promoteDialogRef}
         closedby="any"
@@ -558,7 +558,7 @@ export function RecurringEventsView() {
             </span>
             <div>
               <h2 id={promoteModalTitleId} className={styles.modalTitle}>
-                Promover evento para todos?
+                Promover culto modelo para todos?
               </h2>
               <p id={promoteModalDescId} className={styles.modalSubtitle}>
                 O modelo{" "}

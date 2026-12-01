@@ -27,12 +27,12 @@ import styles from "./RecurringEventsView.module.css";
 
 function validateEventTitle(value) {
   const trimmed = String(value ?? "").trim();
-  if (!trimmed) return "Informe o nome do evento recorrente.";
+  if (!trimmed) return "Informe o nome do culto modelo.";
   if (trimmed.length < 2) {
-    return "O nome do evento deve ter pelo menos 2 caracteres.";
+    return "O nome do culto modelo deve ter pelo menos 2 caracteres.";
   }
   if (trimmed.length > 80) {
-    return "O nome do evento pode ter no máximo 80 caracteres.";
+    return "O nome do culto modelo pode ter no máximo 80 caracteres.";
   }
   return "";
 }
@@ -280,7 +280,7 @@ export function RecurringEventFormDrawer({
 
     if (!isEditing && !userIsAdmin && assignableDepartments.length === 0) {
       const msg =
-        "Você precisa gerenciar ao menos um ministério para criar um evento recorrente.";
+        "Você precisa gerenciar ao menos um ministério para criar um culto modelo.";
       setFormError(msg);
       announce(msg);
       return;
@@ -322,7 +322,7 @@ export function RecurringEventFormDrawer({
       if (!result.ok || !result.data) {
         const msg =
           result.error ||
-          "Não foi possível atualizar o evento recorrente. Tente novamente.";
+          "Não foi possível atualizar o culto modelo. Tente novamente.";
         setFormError(msg);
         announce(msg);
         return;
@@ -331,7 +331,7 @@ export function RecurringEventFormDrawer({
       await refreshRecurringEvents({ silent: true });
       broadcastWorkspaceSync();
       await closeAnimatedRightDrawer(dialogRef.current);
-      toast.success(`Evento recorrente "${result.data.name}" atualizado.`);
+      toast.success(`Culto modelo "${result.data.name}" atualizado.`);
       return;
     }
 
@@ -347,7 +347,7 @@ export function RecurringEventFormDrawer({
     if (!result.ok || !result.data) {
       const msg =
         result.error ||
-        "Não foi possível cadastrar o evento recorrente. Tente novamente.";
+        "Não foi possível cadastrar o culto modelo. Tente novamente.";
       setFormError(msg);
       announce(msg);
       return;
@@ -356,18 +356,18 @@ export function RecurringEventFormDrawer({
     await refreshRecurringEvents({ silent: true });
     broadcastWorkspaceSync();
     await closeAnimatedRightDrawer(dialogRef.current);
-    toast.success(`Evento recorrente "${result.data.name}" cadastrado.`);
+    toast.success(`Culto modelo "${result.data.name}" cadastrado.`);
   };
 
   const automaticScopeLabel = userIsAdmin
-    ? "Todos os ministérios (Evento geral)"
+    ? "Todos os ministérios (Modelo geral)"
     : assignableDepartments.length > 0
       ? assignableDepartments.map((dept) => dept.name).join(", ")
       : "Nenhum ministério vinculado";
 
   const automaticScopeHint = userIsAdmin
-    ? "Eventos criados por administradores ficam disponíveis para todos os ministérios."
-    : "Este evento ficará disponível automaticamente apenas para os ministérios que você gerencia.";
+    ? "Modelos criados por administradores ficam disponíveis para todos os ministérios."
+    : "Este culto modelo ficará disponível automaticamente apenas para os ministérios que você gerencia.";
 
   return (
     <dialog
@@ -395,7 +395,7 @@ export function RecurringEventFormDrawer({
             {isEditing ? "EDITAR MODELO" : "PROGRAMAÇÃO FIXA"}
           </p>
           <h2 id={drawerTitleId} className={styles.drawerTitle}>
-            {isEditing ? "Editar evento recorrente" : "Novo evento recorrente"}
+            {isEditing ? "Editar culto modelo" : "Novo culto modelo"}
           </h2>
         </div>
 
@@ -419,7 +419,7 @@ export function RecurringEventFormDrawer({
           <div className={styles.fieldGroup}>
             <div className={styles.fieldLabelRow}>
               <label htmlFor={titleInputId} className={styles.fieldLabel}>
-                Nome do evento
+                Nome do culto modelo
               </label>
               <span className={styles.requiredTag}>Obrigatório</span>
             </div>

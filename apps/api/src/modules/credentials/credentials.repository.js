@@ -1,6 +1,6 @@
 import { prisma } from "../../config/database.js";
 
-const departmentRef = { select: { id: true, name: true, hasDemands: true } };
+const departmentRef = { select: { id: true, name: true, hasDemands: true, hasSongs: true } };
 
 const credentialSelect = {
   id: true,

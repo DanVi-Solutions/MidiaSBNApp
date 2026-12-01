@@ -3,7 +3,7 @@ import { RecurringEventsView } from "@/features/recurring-events/components/Recu
 export const instant = false;
 
 export const metadata = {
-  title: "Eventos recorrentes",
+  title: "Cultos modelos",
 };
 
 export default function RecurringEventsPage() {

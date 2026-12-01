@@ -63,6 +63,7 @@ export const createBody = z
     description: description.optional(),
     selfSignup: selfSignup.default(false),
     volunteersNeeded: volunteersNeeded.optional(),
+    recurringEventId: z.uuid("ID inválido").optional().meta({ description: "Culto modelo de origem, se houver." }),
   })
   .refine(requireVolunteersWhenSelfSignup, {
     message: "Informe volunteersNeeded para escalas de inscrição voluntária",

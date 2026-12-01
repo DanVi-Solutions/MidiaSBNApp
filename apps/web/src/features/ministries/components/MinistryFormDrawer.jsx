@@ -30,11 +30,19 @@ function validateMinistryName(value) {
 }
 
 export function MinistryFormDrawer({ mode = "create", ministry = null, onClose }) {
-  const { refreshDepartments, refreshParticipants, notifySchedulesChanged } =
-    usePrivateWorkspace();
+  const {
+    departments,
+    refreshDepartments,
+    refreshParticipants,
+    notifySchedulesChanged,
+  } = usePrivateWorkspace();
   const toast = useToast();
 
   const isEditingMinistry = mode === "edit" && Boolean(ministry);
+  const existingSongsDepartment = departments.find(
+    (dept) =>
+      Boolean(dept?.hasSongs) && (!isEditingMinistry || dept.id !== ministry?.id)
+  );
 
   const drawerTitleId = useId();
   const nameInputId = useId();
@@ -42,6 +50,8 @@ export function MinistryFormDrawer({ mode = "create", ministry = null, onClose }
   const descriptionInputId = useId();
   const demandsSwitchId = useId();
   const demandsHintId = useId();
+  const songsSwitchId = useId();
+  const songsHintId = useId();
 
   const dialogRef = useRef(null);
   const nameInputRef = useRef(null);
@@ -57,6 +67,9 @@ export function MinistryFormDrawer({ mode = "create", ministry = null, onClose }
   );
   const [ministryHasDemands, setMinistryHasDemands] = useState(() =>
     isEditingMinistry ? Boolean(ministry.hasDemands) : false
+  );
+  const [ministryHasSongs, setMinistryHasSongs] = useState(() =>
+    isEditingMinistry ? Boolean(ministry.hasSongs) : false
   );
   const [nameError, setNameError] = useState("");
   const [createFormError, setCreateFormError] = useState("");
@@ -152,6 +165,9 @@ export function MinistryFormDrawer({ mode = "create", ministry = null, onClose }
       if (ministryHasDemands !== Boolean(ministry.hasDemands)) {
         patch.hasDemands = ministryHasDemands;
       }
+      if (ministryHasSongs !== Boolean(ministry.hasSongs)) {
+        patch.hasSongs = ministryHasSongs;
+      }
 
       if (Object.keys(patch).length === 0) {
         await closeAnimatedRightDrawer(dialogRef.current);
@@ -163,7 +179,12 @@ export function MinistryFormDrawer({ mode = "create", ministry = null, onClose }
       setIsCreating(false);
 
       if (!result.ok || !result.data) {
-        if (result.status === 409) {
+        if (
+          result.status === 409 &&
+          !String(result.error ?? "")
+            .toLowerCase()
+            .includes("músicas")
+        ) {
           const conflictMsg =
             result.error || "Já existe um ministério com esse nome.";
           setNameError(conflictMsg);
@@ -193,11 +214,17 @@ export function MinistryFormDrawer({ mode = "create", ministry = null, onClose }
       name: trimmedName,
       description: trimmedDescription,
       hasDemands: ministryHasDemands,
+      hasSongs: ministryHasSongs,
     });
     setIsCreating(false);
 
     if (!result.ok || !result.data) {
-      if (result.status === 409) {
+      if (
+        result.status === 409 &&
+        !String(result.error ?? "")
+          .toLowerCase()
+          .includes("músicas")
+      ) {
         const conflictMsg =
           result.error || "Já existe um ministério com esse nome.";
         setNameError(conflictMsg);
@@ -364,6 +391,47 @@ export function MinistryFormDrawer({ mode = "create", ministry = null, onClose }
                 onChange={(event) =>
                   setMinistryHasDemands(event.currentTarget.checked)
                 }
+              />
+            </div>
+          </div>
+
+          <div
+            className={`${styles.switchCard} ${
+              ministryHasSongs ? styles.switchCardActive : ""
+            } ${
+              Boolean(existingSongsDepartment) && !ministryHasSongs
+                ? styles.switchCardDisabled
+                : ""
+            }`}
+          >
+            <div className={styles.switchHeaderRow}>
+              <div className={styles.switchLead}>
+                <label htmlFor={songsSwitchId} className={styles.switchTitle}>
+                  Gerenciar músicas dos cultos
+                </label>
+                <p id={songsHintId} className={styles.switchHint}>
+                  {existingSongsDepartment && !ministryHasSongs
+                    ? `O ministério "${existingSongsDepartment.name}" já é o responsável pelas músicas dos cultos. Desative a opção lá antes de habilitar aqui.`
+                    : "Define este ministério como o único responsável por gerenciar as músicas dos cultos na Escala do mês."}
+                </p>
+              </div>
+
+              <input
+                id={songsSwitchId}
+                type="checkbox"
+                role="switch"
+                name="hasSongs"
+                checked={ministryHasSongs}
+                disabled={
+                  isCreating ||
+                  (Boolean(existingSongsDepartment) && !ministryHasSongs)
+                }
+                aria-describedby={songsHintId}
+                className={styles.switchInput}
+                onChange={(event) => {
+                  setMinistryHasSongs(event.currentTarget.checked);
+                  if (createFormError) setCreateFormError("");
+                }}
               />
             </div>
           </div>

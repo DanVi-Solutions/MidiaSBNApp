@@ -19,11 +19,13 @@ import {
   CalendarIcon,
   ChartBarsIcon,
   ChevronDownIcon,
+  ChurchIcon,
   ClipboardListIcon,
   CloseIcon,
   LayersIcon,
   LogOutIcon,
   MenuIcon,
+  MusicIcon,
   SettingsIcon,
   SwapIcon,
   UserIcon,
@@ -118,6 +120,11 @@ const NAV_ITEMS = [
     icon: ClipboardListIcon,
   },
   {
+    href: "/songs",
+    label: "Músicas",
+    icon: MusicIcon,
+  },
+  {
     href: "/participants",
     label: "Participantes",
     icon: UsersIcon,
@@ -129,8 +136,8 @@ const NAV_ITEMS = [
   },
   {
     href: "/recurring-events",
-    label: "Eventos recorrentes",
-    icon: SwapIcon,
+    label: "Cultos modelos",
+    icon: ChurchIcon,
   },
   {
     href: "/availability",
@@ -206,6 +213,7 @@ function mapDepartmentToMinistryUi(dept, index, allParticipants = []) {
     name: dept.name,
     description: dept.description || "",
     hasDemands: Boolean(dept.hasDemands),
+    hasSongs: Boolean(dept.hasSongs),
     participantCount:
       typeof dept.membersCount === "number"
         ? dept.membersCount
@@ -371,6 +379,7 @@ export function PrivateShell({ children }) {
   const [activeRightDrawer, setActiveRightDrawer] = useState(null);
   const [schedulesVersion, setSchedulesVersion] = useState(0);
   const [demandsVersion, setDemandsVersion] = useState(0);
+  const [songsVersion, setSongsVersion] = useState(0);
   const [syncVersion, setSyncVersion] = useState(0);
   const [workspaceCodeModal, setWorkspaceCodeModal] = useState(null);
   const [onboardingMode, setOnboardingMode] = useState(null);
@@ -553,7 +562,7 @@ export function PrivateShell({ children }) {
 
       if (!silent && !hasLoaded) {
         setRecurringEventsError(
-          result.error || "Não foi possível carregar os eventos recorrentes."
+          result.error || "Não foi possível carregar os cultos modelos."
         );
       }
       return recurringEventsRef.current;
@@ -675,7 +684,7 @@ export function PrivateShell({ children }) {
           setRecurringEventsError("");
         } else {
           setRecurringEventsError(
-            recRes.error || "Não foi possível carregar os eventos recorrentes."
+            recRes.error || "Não foi possível carregar os cultos modelos."
           );
         }
       }
@@ -930,6 +939,11 @@ export function PrivateShell({ children }) {
     };
   }, [activeMinistry, authStatus, currentUser, departments]);
 
+  const hasMusicDepartment = useMemo(
+    () => departments.some((dept) => Boolean(dept?.hasSongs)),
+    [departments]
+  );
+
   const visibleNavItems = useMemo(
     () =>
       NAV_ITEMS.filter((item) => {
@@ -937,6 +951,9 @@ export function PrivateShell({ children }) {
           return (
             isAdmin(currentUser) || Boolean(resolvedActiveMinistry?.hasDemands)
           );
+        }
+        if (item.href === "/songs") {
+          return hasMusicDepartment;
         }
         if (item.href === "/participants") {
           return canListCredentials(currentUser);
@@ -949,7 +966,7 @@ export function PrivateShell({ children }) {
         }
         return true;
       }),
-    [currentUser, resolvedActiveMinistry?.hasDemands]
+    [currentUser, hasMusicDepartment, resolvedActiveMinistry?.hasDemands]
   );
 
   const canSwitchActiveMinistry = useMemo(() => {
@@ -1220,6 +1237,12 @@ export function PrivateShell({ children }) {
     broadcastWorkspaceSync();
   }, [broadcastWorkspaceSync]);
 
+  const notifySongsChanged = useCallback(() => {
+    setSongsVersion((prev) => prev + 1);
+    setSyncVersion((prev) => prev + 1);
+    broadcastWorkspaceSync();
+  }, [broadcastWorkspaceSync]);
+
   const openWorkspaceCodeModal = useCallback((modalState) => {
     setWorkspaceCodeModal(modalState || null);
   }, []);
@@ -1410,6 +1433,8 @@ export function PrivateShell({ children }) {
         notifySchedulesChanged,
         demandsVersion,
         notifyDemandsChanged,
+        songsVersion,
+        notifySongsChanged,
         syncVersion,
         syncWorkspaceData,
         broadcastWorkspaceSync,

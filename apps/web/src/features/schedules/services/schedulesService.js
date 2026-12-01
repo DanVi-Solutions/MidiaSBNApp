@@ -39,6 +39,11 @@ export function formatScheduleForUi(apiSchedule) {
   const assignments = Array.isArray(apiSchedule.assignments)
     ? apiSchedule.assignments.map(formatAssignmentForUi).filter(Boolean)
     : [];
+  const songs = Array.isArray(apiSchedule.songs) ? apiSchedule.songs : [];
+  const songsCount =
+    typeof apiSchedule.songsCount === "number"
+      ? apiSchedule.songsCount
+      : songs.length;
   const assignedCount =
     typeof apiSchedule.assignedCount === "number"
       ? apiSchedule.assignedCount
@@ -57,6 +62,7 @@ export function formatScheduleForUi(apiSchedule) {
     time,
     ministryId: department.id,
     ministryName: department.name,
+    departmentHasSongs: Boolean(department.hasSongs),
     name: apiSchedule.name || "",
     title: apiSchedule.name || "",
     description: apiSchedule.description || "",
@@ -67,6 +73,8 @@ export function formatScheduleForUi(apiSchedule) {
     selfSignup: Boolean(apiSchedule.selfSignup),
     volunteersNeeded: apiSchedule.volunteersNeeded ?? null,
     assignedCount,
+    songsCount,
+    songs,
     recurringEventId: apiSchedule.recurringEventId ?? null,
     agendaEventId: apiSchedule.agendaEventId ?? null,
     agendaSlot: apiSchedule.agendaSlot ?? null,
@@ -133,6 +141,7 @@ export function createSchedule({
   description,
   selfSignup = false,
   volunteersNeeded,
+  recurringEventId,
 }) {
   const trimmedName = String(name ?? "").trim();
   const trimmedDescription = String(description ?? "").trim();
@@ -142,6 +151,7 @@ export function createSchedule({
     name: trimmedName,
     scheduleAt,
     ...(trimmedDescription ? { description: trimmedDescription } : {}),
+    ...(recurringEventId ? { recurringEventId } : {}),
     selfSignup: Boolean(selfSignup),
   };
 

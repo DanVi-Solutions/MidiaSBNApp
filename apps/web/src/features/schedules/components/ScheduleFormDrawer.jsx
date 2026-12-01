@@ -8,12 +8,10 @@ import {
   CalendarIcon,
   CalendarXIcon,
   CheckIcon,
+  ChurchIcon,
   CloseIcon,
   PlusIcon,
-  ChurchIcon,
-  SwapIcon,
 } from "@/components/ui/icons";
-import { applyRecurringEvent } from "@/features/recurring-events/services/recurringEventsService";
 import {
   assignCredentialToSchedule,
   createSchedule,
@@ -27,13 +25,11 @@ import {
   buildIsoDateTimeInZone,
   extractDateAndTimeInZone,
   formatIsoDatePtBr,
-  formatYearMonthFullPt,
-  getMonthsOfWindow,
   getTodayIsoInZone,
-  getWindowRecurringOccurrences,
   isScheduleAtInsideWindow,
   normalizeWallTime,
   parseIsoDateParts,
+  resolveWeekdayIndex,
 } from "@/features/schedules/utils/scheduleDates";
 import {
   clearRightDrawerAttrs,
@@ -52,6 +48,9 @@ import {
 } from "@/lib/roles";
 import { worshipServiceLabel } from "@/lib/worshipServices";
 import styles from "./MonthlyScheduleView.module.css";
+
+const MAX_DATE_SLOTS = 31;
+const MAX_TIME_SLOTS = 12;
 
 function validateTitleValue(value) {
   const trimmed = String(value ?? "").trim();
@@ -107,6 +106,38 @@ function validateVolunteersNeededValue(value) {
 }
 
 const CANDIDATES_DEBOUNCE = 300;
+
+function findNearestDateForModel(
+  weekdayCodeOrLabel,
+  safeTimes,
+  baseTodayIso,
+  windowObj
+) {
+  const targetWeekday = resolveWeekdayIndex(weekdayCodeOrLabel);
+  const startParts = parseIsoDateParts(baseTodayIso);
+  if (targetWeekday === undefined || !startParts) return "";
+
+  const maxDate = windowObj?.lastEditableDay || "";
+  for (let offset = 0; offset <= 21; offset += 1) {
+    const probe = new Date(
+      Date.UTC(startParts.year, startParts.month - 1, startParts.day + offset)
+    );
+    if (probe.getUTCDay() !== targetWeekday) continue;
+
+    const dateIso = `${probe.getUTCFullYear()}-${String(probe.getUTCMonth() + 1).padStart(2, "0")}-${String(probe.getUTCDate()).padStart(2, "0")}`;
+    if (maxDate && dateIso > maxDate) break;
+
+    if (!windowObj) return dateIso;
+
+    const hasValidSlot = safeTimes.some((time) => {
+      const isoAt = buildIsoDateTimeInZone(dateIso, time, APP_TIME_ZONE);
+      return isoAt && isScheduleAtInsideWindow(isoAt, windowObj);
+    });
+    if (hasValidSlot) return dateIso;
+  }
+
+  return "";
+}
 
 const isUnavailableMember = (availability) =>
   Boolean(availability) && !availability.available;
@@ -190,7 +221,6 @@ export function ScheduleFormDrawer({
   const drawerTitleId = useId();
   const recurringSelectId = useId();
   const recurringErrorId = useId();
-  const recurringMonthSelectId = useId();
   const recurringMinistrySelectId = useId();
   const drawerTitleInputId = useId();
   const drawerTitleErrorId = useId();
@@ -198,33 +228,36 @@ export function ScheduleFormDrawer({
   const drawerDateErrorId = useId();
   const drawerTimeInputId = useId();
   const drawerTimeErrorId = useId();
+  const datesErrorId = useId();
+  const timesErrorId = useId();
   const drawerMinistrySelectId = useId();
   const selfSignupSwitchId = useId();
   const volunteersNeededInputId = useId();
   const volunteersNeededErrorId = useId();
   const drawerDetailsInputId = useId();
+  const unavailableDialogTitleId = useId();
 
   const dialogRef = useRef(null);
   const recurringSelectRef = useRef(null);
   const titleInputRef = useRef(null);
   const dateInputRef = useRef(null);
   const timeInputRef = useRef(null);
+  const dateSlotInputRefs = useRef(new Map());
+  const timeSlotInputRefs = useRef(new Map());
   const volunteersNeededInputRef = useRef(null);
+  const unavailableDialogRef = useRef(null);
   const announceTimerRef = useRef(null);
   const isCleaningUpRef = useRef(false);
+  const slotSeqRef = useRef(3);
+
+  const nextSlotId = () => {
+    slotSeqRef.current += 1;
+    return slotSeqRef.current;
+  };
 
   const [scheduleWindow, setScheduleWindow] = useState(initialScheduleWindow);
   const [scheduleMode, setScheduleMode] = useState("specific");
   const [selectedRecurringId, setSelectedRecurringId] = useState("");
-  const [recurringMonth, setRecurringMonth] = useState(() =>
-    (initialScheduleWindow?.editableFrom
-      ? extractDateAndTimeInZone(
-          initialScheduleWindow.editableFrom,
-          APP_TIME_ZONE
-        ).dateIso
-      : getTodayIsoInZone(APP_TIME_ZONE)
-    ).slice(0, 7)
-  );
   const [recurringTargetDeptId, setRecurringTargetDeptId] = useState("all");
   const [recurringError, setRecurringError] = useState("");
 
@@ -237,6 +270,9 @@ export function ScheduleFormDrawer({
   const [formTime, setFormTime] = useState(() =>
     isEditing ? event.time || "19:00" : "19:00"
   );
+  const [dateSlots, setDateSlots] = useState(() => [{ id: 1, value: "" }]);
+  const [timeSlots, setTimeSlots] = useState(() => [{ id: 2, value: "19:00" }]);
+
   const [formMinistryId, setFormMinistryId] = useState(() => {
     if (isEditing) {
       return event.ministryId || "";
@@ -266,8 +302,6 @@ export function ScheduleFormDrawer({
   const [unavailablePicksToConfirm, setUnavailablePicksToConfirm] = useState(
     []
   );
-  const unavailableDialogRef = useRef(null);
-  const unavailableDialogTitleId = useId();
   const [isLoadingAvailableMembers, setIsLoadingAvailableMembers] = useState(
     () => Boolean(isEditing && event?.id)
   );
@@ -276,12 +310,16 @@ export function ScheduleFormDrawer({
     title: false,
     dateIso: false,
     time: false,
+    dates: false,
+    times: false,
     volunteersNeeded: false,
   });
   const [fieldErrors, setFieldErrors] = useState({
     title: "",
     dateIso: "",
     time: "",
+    dates: "",
+    times: "",
     volunteersNeeded: "",
   });
   const [drawerFormError, setDrawerFormError] = useState("");
@@ -319,7 +357,6 @@ export function ScheduleFormDrawer({
       active = false;
     };
   }, [initialScheduleWindow]);
-
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -372,6 +409,8 @@ export function ScheduleFormDrawer({
   }, [scheduleWindow]);
 
   const isRecurringCreate = !isEditing && scheduleMode === "recurring";
+  const isMultiDate = !isEditing && dateSlots.length > 1;
+  const isMultiTime = !isEditing && timeSlots.length > 1;
 
   const selectableRecurringEvents = useMemo(() => {
     if (!recurringEvents.length) return [];
@@ -435,54 +474,50 @@ export function ScheduleFormDrawer({
   const effectiveFormMinistryId =
     !isEditing && !userIsAdmin ? activeDepartment?.id || "" : formMinistryId;
 
-  const windowMonthOptions = useMemo(() => {
-    if (scheduleWindow?.editableFrom && scheduleWindow?.lastEditableDay) {
-      return getMonthsOfWindow(
-        scheduleWindow.editableFrom,
-        scheduleWindow.lastEditableDay
-      );
-    }
-    return [todayIso.slice(0, 7)];
-  }, [scheduleWindow, todayIso]);
+  const editingMinistryId = event?.ministryId || "";
 
-  const recurringPreview = useMemo(() => {
-    if (!selectedRecurringEvent) {
-      return { slots: [], byDate: [], totalSlots: 0, outsideWindowCount: 0 };
-    }
-    const times =
-      Array.isArray(selectedRecurringEvent.times) &&
-      selectedRecurringEvent.times.length > 0
-        ? selectedRecurringEvent.times
-        : selectedRecurringEvent.time
-          ? [selectedRecurringEvent.time]
+  const resolvedCreateDepartmentIds = useMemo(() => {
+    if (isEditing) return editingMinistryId ? [editingMinistryId] : [];
+    if (isRecurringCreate) {
+      if (!selectedRecurringEvent) return [];
+      if (isRecurringMinistryLocked) {
+        return availableRecurringDepartments[0]?.id
+          ? [availableRecurringDepartments[0].id]
           : [];
-
-    return getWindowRecurringOccurrences({
-      weekday:
-        selectedRecurringEvent.weekdayCode || selectedRecurringEvent.weekday,
-      times,
-      month: recurringMonth || undefined,
-      scheduleWindow,
-      timeZone: APP_TIME_ZONE,
-    });
-  }, [recurringMonth, scheduleWindow, selectedRecurringEvent]);
-
-  const recurringTargetMultiplier = useMemo(() => {
-    if (!selectedRecurringEvent) return 1;
-    if (isRecurringMinistryLocked) return 1;
-    if (recurringTargetDeptId === "all") {
-      return Math.max(1, availableRecurringDepartments.length);
+      }
+      if (recurringTargetDeptId === "all") {
+        return availableRecurringDepartments.map((dept) => dept.id);
+      }
+      return availableRecurringDepartments.some(
+        (dept) => dept.id === recurringTargetDeptId
+      )
+        ? [recurringTargetDeptId]
+        : [];
     }
-    return 1;
+    return effectiveFormMinistryId ? [effectiveFormMinistryId] : [];
   }, [
-    availableRecurringDepartments.length,
+    availableRecurringDepartments,
+    editingMinistryId,
+    effectiveFormMinistryId,
+    isEditing,
+    isRecurringCreate,
     isRecurringMinistryLocked,
     recurringTargetDeptId,
     selectedRecurringEvent,
   ]);
 
-  const recurringTotalDrafts =
-    recurringPreview.totalSlots * recurringTargetMultiplier;
+  const singleMemberMinistryId = useMemo(() => {
+    if (isEditing) return effectiveFormMinistryId;
+    return resolvedCreateDepartmentIds.length === 1
+      ? resolvedCreateDepartmentIds[0]
+      : "";
+  }, [effectiveFormMinistryId, isEditing, resolvedCreateDepartmentIds]);
+
+  const showMemberSelector =
+    !formSelfSignup &&
+    !isMultiDate &&
+    Boolean(singleMemberMinistryId) &&
+    (isEditing || !isRecurringCreate || Boolean(selectedRecurringEvent));
 
   const roleByMemberId = useMemo(() => {
     const map = new Map();
@@ -506,17 +541,22 @@ export function ScheduleFormDrawer({
     return map;
   }, [availableMemberMeta, event, isEditing, participants]);
 
+  const candidatesDateIso = isEditing ? formDateIso : dateSlots[0]?.value || "";
+  const candidatesTime = isEditing
+    ? formTime
+    : normalizeWallTime(timeSlots[0]?.value) || "19:00";
+
   const candidatesScheduleAt =
-    !isRecurringCreate && effectiveFormMinistryId && formDateIso && formTime
-      ? buildIsoDateTimeInZone(formDateIso, formTime, APP_TIME_ZONE)
+    showMemberSelector && singleMemberMinistryId && candidatesDateIso && candidatesTime
+      ? buildIsoDateTimeInZone(candidatesDateIso, candidatesTime, APP_TIME_ZONE)
       : "";
 
   useEffect(() => {
-    if (!candidatesScheduleAt || !effectiveFormMinistryId) return undefined;
+    if (!candidatesScheduleAt || !singleMemberMinistryId) return undefined;
     let active = true;
     const timer = window.setTimeout(async () => {
       const res = await getScheduleCandidates({
-        departmentId: effectiveFormMinistryId,
+        departmentId: singleMemberMinistryId,
         scheduleAt: candidatesScheduleAt,
       });
       if (!active) return;
@@ -535,15 +575,15 @@ export function ScheduleFormDrawer({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [candidatesScheduleAt, effectiveFormMinistryId]);
+  }, [candidatesScheduleAt, singleMemberMinistryId]);
 
   const visibleMembers = useMemo(() => {
-    if (!effectiveFormMinistryId) return [];
+    if (!singleMemberMinistryId) return [];
 
     const activeInDept = participants.filter(
       (member) =>
         member.status !== CREDENTIAL_STATUS.INACTIVE &&
-        member.departmentIds?.includes(effectiveFormMinistryId) &&
+        member.departmentIds?.includes(singleMemberMinistryId) &&
         canAssignMemberToSchedule(currentUser, member)
     );
 
@@ -611,11 +651,11 @@ export function ScheduleFormDrawer({
   }, [
     availableMemberMeta,
     currentUser,
-    effectiveFormMinistryId,
     event,
     isEditing,
     participants,
     roleByMemberId,
+    singleMemberMinistryId,
   ]);
 
   const resetScheduleFormValidation = () => {
@@ -623,16 +663,51 @@ export function ScheduleFormDrawer({
       title: false,
       dateIso: false,
       time: false,
+      dates: false,
+      times: false,
       volunteersNeeded: false,
     });
     setFieldErrors({
       title: "",
       dateIso: "",
       time: "",
+      dates: "",
+      times: "",
       volunteersNeeded: "",
     });
     setRecurringError("");
     setDrawerFormError("");
+  };
+
+  const populateSlotsFromModel = (template, windowObj) => {
+    if (!template) return;
+    const rawTimes =
+      Array.isArray(template.times) && template.times.length > 0
+        ? template.times
+        : template.time
+          ? [template.time]
+          : [];
+    const normalizedTimes = [
+      ...new Set(rawTimes.map(normalizeWallTime).filter(Boolean)),
+    ].sort();
+    const safeTimes = normalizedTimes.length > 0 ? normalizedTimes : ["19:00"];
+
+    const nearestDateIso = findNearestDateForModel(
+      template.weekdayCode || template.weekday,
+      safeTimes,
+      todayIso,
+      windowObj
+    );
+
+    const nextDateSlots = [{ id: nextSlotId(), value: nearestDateIso }];
+    const nextTimeSlots = safeTimes.slice(0, MAX_TIME_SLOTS).map((timeVal) => ({
+      id: nextSlotId(),
+      value: timeVal,
+    }));
+
+    setDateSlots(nextDateSlots);
+    setTimeSlots(nextTimeSlots);
+    setFieldErrors((prev) => ({ ...prev, dates: "", times: "" }));
   };
 
   const applyRecurringSelection = (recurringId) => {
@@ -650,34 +725,99 @@ export function ScheduleFormDrawer({
     } else {
       setRecurringTargetDeptId("all");
     }
+
+    populateSlotsFromModel(template, scheduleWindow);
   };
 
   const handleSwitchToRecurringMode = () => {
     setScheduleMode("recurring");
-    setRecurringMonth(windowMonthOptions[0] || todayIso.slice(0, 7));
     resetScheduleFormValidation();
 
     if (selectableRecurringEvents.length > 0) {
       const currentMatch = selectableRecurringEvents.find(
         (item) => item.id === selectedRecurringId
       );
-      if (currentMatch) {
-        applyRecurringSelection(currentMatch.id);
-      } else {
-        const defaultTemplate =
-          selectableRecurringEvents.find(
-            (item) =>
-              item.departmentId === activeMinistryId ||
-              item.departmentIds?.includes(activeMinistryId)
-          ) || selectableRecurringEvents[0];
-        applyRecurringSelection(defaultTemplate.id);
-      }
+      const defaultTemplate =
+        currentMatch ||
+        selectableRecurringEvents.find(
+          (item) =>
+            item.departmentId === activeMinistryId ||
+            item.departmentIds?.includes(activeMinistryId)
+        ) ||
+        selectableRecurringEvents[0];
+      applyRecurringSelection(defaultTemplate.id);
     }
   };
 
   const handleSwitchToSpecificMode = () => {
     setScheduleMode("specific");
+    setDateSlots([{ id: nextSlotId(), value: "" }]);
+    setTimeSlots([{ id: nextSlotId(), value: "19:00" }]);
+    setSelectedMemberIds([]);
     resetScheduleFormValidation();
+  };
+
+  const handleAddDateSlot = () => {
+    if (dateSlots.length >= MAX_DATE_SLOTS) return;
+    const newId = nextSlotId();
+    setDateSlots((prev) => [...prev, { id: newId, value: "" }]);
+    setSelectedMemberIds([]);
+    if (fieldErrors.dates) {
+      setFieldErrors((prev) => ({ ...prev, dates: "" }));
+    }
+    if (drawerFormError) setDrawerFormError("");
+    window.requestAnimationFrame(() => {
+      dateSlotInputRefs.current.get(newId)?.focus();
+    });
+  };
+
+  const handleUpdateDateSlot = (slotId, nextValue) => {
+    setDateSlots((prev) =>
+      prev.map((slot) => (slot.id === slotId ? { ...slot, value: nextValue } : slot))
+    );
+    if (fieldErrors.dates) {
+      setFieldErrors((prev) => ({ ...prev, dates: "" }));
+    }
+    if (drawerFormError) setDrawerFormError("");
+  };
+
+  const handleRemoveDateSlot = (slotId) => {
+    if (dateSlots.length <= 1) return;
+    setDateSlots((prev) => prev.filter((slot) => slot.id !== slotId));
+    if (fieldErrors.dates) {
+      setFieldErrors((prev) => ({ ...prev, dates: "" }));
+    }
+  };
+
+  const handleAddTimeSlot = () => {
+    if (timeSlots.length >= MAX_TIME_SLOTS) return;
+    const newId = nextSlotId();
+    setTimeSlots((prev) => [...prev, { id: newId, value: "" }]);
+    if (fieldErrors.times) {
+      setFieldErrors((prev) => ({ ...prev, times: "" }));
+    }
+    if (drawerFormError) setDrawerFormError("");
+    window.requestAnimationFrame(() => {
+      timeSlotInputRefs.current.get(newId)?.focus();
+    });
+  };
+
+  const handleUpdateTimeSlot = (slotId, nextValue) => {
+    setTimeSlots((prev) =>
+      prev.map((slot) => (slot.id === slotId ? { ...slot, value: nextValue } : slot))
+    );
+    if (fieldErrors.times) {
+      setFieldErrors((prev) => ({ ...prev, times: "" }));
+    }
+    if (drawerFormError) setDrawerFormError("");
+  };
+
+  const handleRemoveTimeSlot = (slotId) => {
+    if (timeSlots.length <= 1) return;
+    setTimeSlots((prev) => prev.filter((slot) => slot.id !== slotId));
+    if (fieldErrors.times) {
+      setFieldErrors((prev) => ({ ...prev, times: "" }));
+    }
   };
 
   const handleToggleMember = (member) => {
@@ -714,6 +854,72 @@ export function ScheduleFormDrawer({
     }
   };
 
+  const validateDateSlotsList = () => {
+    const seenDates = new Set();
+    const validDates = [];
+
+    for (const slot of dateSlots) {
+      const msg = validateDateIsoValue(slot.value, todayIso, scheduleWindow);
+      if (msg) {
+        return { error: msg, focusSlotId: slot.id, dates: [] };
+      }
+      if (seenDates.has(slot.value)) {
+        return {
+          error: `A data ${formatIsoDatePtBr(slot.value)} foi informada mais de uma vez.`,
+          focusSlotId: slot.id,
+          dates: [],
+        };
+      }
+      seenDates.add(slot.value);
+      validDates.push(slot.value);
+    }
+
+    if (validDates.length === 0) {
+      return {
+        error: "Adicione ao menos uma data para a escala.",
+        focusSlotId: dateSlots[0]?.id ?? null,
+        dates: [],
+      };
+    }
+
+    return { error: "", focusSlotId: null, dates: validDates };
+  };
+
+  const validateTimeSlotsList = () => {
+    const seenTimes = new Set();
+    const validTimes = [];
+
+    for (const slot of timeSlots) {
+      const normalized = normalizeWallTime(slot.value);
+      if (!normalized) {
+        return {
+          error: "Informe todos os horários no formato HH:mm.",
+          focusSlotId: slot.id,
+          times: [],
+        };
+      }
+      if (seenTimes.has(normalized)) {
+        return {
+          error: `O horário ${normalized} foi adicionado mais de uma vez.`,
+          focusSlotId: slot.id,
+          times: [],
+        };
+      }
+      seenTimes.add(normalized);
+      validTimes.push(normalized);
+    }
+
+    if (validTimes.length === 0) {
+      return {
+        error: "Adicione ao menos um horário para a escala.",
+        focusSlotId: timeSlots[0]?.id ?? null,
+        times: [],
+      };
+    }
+
+    return { error: "", focusSlotId: null, times: validTimes };
+  };
+
   const handleScheduleSubmit = async (
     submitEvent,
     { acknowledgedUnavailable = false } = {}
@@ -723,223 +929,124 @@ export function ScheduleFormDrawer({
 
     setDrawerFormError("");
 
-    if (isRecurringCreate) {
-      if (!selectedRecurringEvent) {
-        const msg = "Selecione um evento recorrente.";
-        setRecurringError(msg);
-        announce(msg);
-        recurringSelectRef.current?.focus();
-        return;
-      }
-
-      if (recurringPreview.totalSlots === 0) {
-        const msg =
-          "Não há ocorrências válidas dentro do período liberado para este mês/evento.";
-        setRecurringError(msg);
-        announce(msg);
-        recurringSelectRef.current?.focus();
-        return;
-      }
-
-      if (availableRecurringDepartments.length === 0) {
-        const msg =
-          "Não há ministérios disponíveis sob sua gestão para este evento recorrente.";
-        setRecurringError(msg);
-        announce(msg);
-        return;
-      }
-
-      if (formSelfSignup) {
-        const nextVolError = validateVolunteersNeededValue(
-          formVolunteersNeeded
-        );
-        setDirtyFields((prev) => ({ ...prev, volunteersNeeded: true }));
-        setFieldErrors((prev) => ({ ...prev, volunteersNeeded: nextVolError }));
-        if (nextVolError) {
-          announce(nextVolError);
-          volunteersNeededInputRef.current?.focus();
-          return;
-        }
-      }
-
-      const lockedRecurringDeptId = isRecurringMinistryLocked
-        ? availableRecurringDepartments[0]?.id || ""
-        : "";
-      const targetRecurringDeptIds = isRecurringMinistryLocked
-        ? lockedRecurringDeptId
-          ? [lockedRecurringDeptId]
-          : []
-        : recurringTargetDeptId && recurringTargetDeptId !== "all"
-          ? [recurringTargetDeptId]
-          : null;
-
-      const applyPayload = {
-        ...(recurringMonth ? { month: recurringMonth } : {}),
-        ...(targetRecurringDeptIds && targetRecurringDeptIds.length > 0
-          ? { departmentIds: targetRecurringDeptIds }
-          : {}),
-        selfSignup: Boolean(formSelfSignup),
-        ...(formSelfSignup
-          ? { volunteersNeeded: Number(formVolunteersNeeded) }
-          : {}),
-      };
-
-      setIsSavingSchedule(true);
-      const res = await applyRecurringEvent(
-        selectedRecurringEvent.id,
-        applyPayload
+    if (isEditing && event) {
+      const nextTitleError = validateTitleValue(formTitle);
+      const nextDateError = validateDateIsoValue(
+        formDateIso,
+        todayIso,
+        scheduleWindow
       );
-      setIsSavingSchedule(false);
+      const nextTimeError = validateTimeValue(formTime);
+      const nextVolError = formSelfSignup
+        ? validateVolunteersNeededValue(formVolunteersNeeded)
+        : "";
 
-      if (!res.ok || !res.data) {
-        const msg =
-          res.error ||
-          "Não foi possível gerar escalas a partir do evento recorrente.";
-        setDrawerFormError(msg);
-        announce(msg);
+      setDirtyFields((prev) => ({
+        ...prev,
+        title: true,
+        dateIso: true,
+        time: true,
+        volunteersNeeded: true,
+      }));
+      setFieldErrors((prev) => ({
+        ...prev,
+        title: nextTitleError,
+        dateIso: nextDateError,
+        time: nextTimeError,
+        volunteersNeeded: nextVolError,
+      }));
+
+      if (nextTitleError) {
+        announce(nextTitleError);
+        titleInputRef.current?.focus();
+        return;
+      }
+      if (nextDateError) {
+        announce(nextDateError);
+        dateInputRef.current?.focus();
+        return;
+      }
+      if (nextTimeError) {
+        announce(nextTimeError);
+        timeInputRef.current?.focus();
         return;
       }
 
-      notifySchedulesChanged();
-      await closeAnimatedRightDrawer(dialogRef.current);
-
-      const { created = 0, skipped = 0, outsideWindow = 0 } = res.data;
-      if (created === 0) {
-        toast.success(
-          `Nenhuma escala nova criada (${skipped} já existia(m)${
-            outsideWindow > 0 ? `, ${outsideWindow} fora do período` : ""
-          }).`
-        );
-      } else {
-        const extra = [];
-        if (skipped > 0) extra.push(`${skipped} já existente(s)`);
-        if (outsideWindow > 0) extra.push(`${outsideWindow} fora do limite`);
-        toast.success(
-          `${created} ${created === 1 ? "escala criada" : "escalas criadas"} como rascunho para "${selectedRecurringEvent.name}"${
-            extra.length > 0 ? ` (${extra.join(", ")})` : ""
-          }.`
-        );
+      const scheduleAt = buildIsoDateTimeInZone(
+        formDateIso,
+        formTime,
+        APP_TIME_ZONE
+      );
+      if (!scheduleAt) {
+        const msg = "Não foi possível montar a data e o horário informados.";
+        setFieldErrors((prev) => ({ ...prev, dateIso: msg }));
+        dateInputRef.current?.focus();
+        return;
       }
-      return;
-    }
 
-    const nextTitleError = validateTitleValue(formTitle);
-    const nextDateError = validateDateIsoValue(
-      formDateIso,
-      todayIso,
-      scheduleWindow
-    );
-    const nextTimeError = validateTimeValue(formTime);
-    const nextVolError = formSelfSignup
-      ? validateVolunteersNeededValue(formVolunteersNeeded)
-      : "";
+      if (
+        scheduleWindow &&
+        !isScheduleAtInsideWindow(scheduleAt, scheduleWindow)
+      ) {
+        const msg = `Horário fora do período liberado: escolha entre agora e ${formatIsoDatePtBr(scheduleWindow.lastEditableDay)}.`;
+        setFieldErrors((prev) => ({ ...prev, dateIso: msg }));
+        announce(msg);
+        dateInputRef.current?.focus();
+        return;
+      }
 
-    setDirtyFields({
-      title: true,
-      dateIso: true,
-      time: true,
-      volunteersNeeded: true,
-    });
-    setFieldErrors({
-      title: nextTitleError,
-      dateIso: nextDateError,
-      time: nextTimeError,
-      volunteersNeeded: nextVolError,
-    });
+      if (nextVolError) {
+        announce(nextVolError);
+        volunteersNeededInputRef.current?.focus();
+        return;
+      }
 
-    if (nextTitleError) {
-      announce(nextTitleError);
-      titleInputRef.current?.focus();
-      return;
-    }
-    if (nextDateError) {
-      announce(nextDateError);
-      dateInputRef.current?.focus();
-      return;
-    }
-    if (nextTimeError) {
-      announce(nextTimeError);
-      timeInputRef.current?.focus();
-      return;
-    }
+      const alreadyAssignedIds = new Set(
+        (event.assignments || []).map((person) => person.memberId)
+      );
+      const unavailablePicks = formSelfSignup
+        ? []
+        : visibleMembers.filter(
+            (member) =>
+              selectedMemberIds.includes(member.id) &&
+              !alreadyAssignedIds.has(member.id) &&
+              needsAttention(member.availability)
+          );
+      if (unavailablePicks.length > 0 && !acknowledgedUnavailable) {
+        setUnavailablePicksToConfirm(unavailablePicks);
+        unavailableDialogRef.current?.showModal();
+        return;
+      }
 
-    const scheduleAt = buildIsoDateTimeInZone(
-      formDateIso,
-      formTime,
-      APP_TIME_ZONE
-    );
-    if (!scheduleAt) {
-      const msg = "Não foi possível montar a data e o horário informados.";
-      setFieldErrors((prev) => ({ ...prev, dateIso: msg }));
-      dateInputRef.current?.focus();
-      return;
-    }
+      const trimmedTitle = formTitle.trim();
+      const trimmedDetails = formDetails.trim();
 
-    if (
-      scheduleWindow &&
-      !isScheduleAtInsideWindow(scheduleAt, scheduleWindow)
-    ) {
-      const msg = `Horário fora do período liberado: escolha entre agora e ${formatIsoDatePtBr(scheduleWindow.lastEditableDay)}.`;
-      setFieldErrors((prev) => ({ ...prev, dateIso: msg }));
-      announce(msg);
-      dateInputRef.current?.focus();
-      return;
-    }
-
-    if (nextVolError) {
-      announce(nextVolError);
-      volunteersNeededInputRef.current?.focus();
-      return;
-    }
-
-    const alreadyAssignedIds = new Set(
-      isEditing ? (event.assignments || []).map((person) => person.memberId) : []
-    );
-    const unavailablePicks = formSelfSignup
-      ? []
-      : visibleMembers.filter(
-          (member) =>
-            selectedMemberIds.includes(member.id) &&
-            !alreadyAssignedIds.has(member.id) &&
-            needsAttention(member.availability)
-        );
-    if (unavailablePicks.length > 0 && !acknowledgedUnavailable) {
-      setUnavailablePicksToConfirm(unavailablePicks);
-      unavailableDialogRef.current?.showModal();
-      return;
-    }
-
-    const trimmedTitle = formTitle.trim();
-    const trimmedDetails = formDetails.trim();
-    const existingEvent = isEditing ? event : null;
-
-    if (existingEvent) {
       const patch = {};
-      if (trimmedTitle !== existingEvent.title) {
+      if (trimmedTitle !== event.title) {
         patch.name = trimmedTitle;
       }
 
       const prevScheduleTime = buildIsoDateTimeInZone(
-        existingEvent.dateIso,
-        existingEvent.time,
+        event.dateIso,
+        event.time,
         APP_TIME_ZONE
       );
       if (scheduleAt !== prevScheduleTime) {
         patch.scheduleAt = scheduleAt;
       }
 
-      if (trimmedDetails !== (existingEvent.details || "").trim()) {
+      if (trimmedDetails !== (event.details || "").trim()) {
         patch.description = trimmedDetails || null;
       }
 
-      if (formSelfSignup !== Boolean(existingEvent.selfSignup)) {
+      if (formSelfSignup !== Boolean(event.selfSignup)) {
         patch.selfSignup = formSelfSignup;
         patch.volunteersNeeded = formSelfSignup
           ? Number(formVolunteersNeeded)
           : null;
       } else if (
         formSelfSignup &&
-        Number(formVolunteersNeeded) !== existingEvent.volunteersNeeded
+        Number(formVolunteersNeeded) !== event.volunteersNeeded
       ) {
         patch.volunteersNeeded = Number(formVolunteersNeeded);
       }
@@ -947,7 +1054,7 @@ export function ScheduleFormDrawer({
       setIsSavingSchedule(true);
 
       if (Object.keys(patch).length > 0) {
-        const updateRes = await updateSchedule(existingEvent.id, patch);
+        const updateRes = await updateSchedule(event.id, patch);
         if (!updateRes.ok) {
           setIsSavingSchedule(false);
           const msg =
@@ -964,7 +1071,7 @@ export function ScheduleFormDrawer({
 
       if (!formSelfSignup) {
         const currentIds = new Set(
-          (existingEvent.assignments || []).map((a) => a.memberId)
+          (event.assignments || []).map((a) => a.memberId)
         );
         const targetIds = new Set(selectedMemberIds);
         const toAdd = selectedMemberIds.filter(
@@ -986,10 +1093,10 @@ export function ScheduleFormDrawer({
 
         const ops = [
           ...toAdd.map((credentialId) =>
-            assignCredentialToSchedule(existingEvent.id, credentialId)
+            assignCredentialToSchedule(event.id, credentialId)
           ),
           ...toRemove.map((credentialId) =>
-            unassignCredentialFromSchedule(existingEvent.id, credentialId)
+            unassignCredentialFromSchedule(event.id, credentialId)
           ),
         ];
 
@@ -1031,56 +1138,197 @@ export function ScheduleFormDrawer({
       return;
     }
 
-    if (!effectiveFormMinistryId) {
-      setDrawerFormError("Selecione um ministério para criar a escala.");
+    // CREATE MODE (supports specific date(s) & culto modelo with 1+ dates and 1+ times)
+    let targetTitle = "";
+    let targetDetails = "";
+
+    if (isRecurringCreate) {
+      if (!selectedRecurringEvent) {
+        const msg = "Selecione um culto modelo.";
+        setRecurringError(msg);
+        announce(msg);
+        recurringSelectRef.current?.focus();
+        return;
+      }
+      if (resolvedCreateDepartmentIds.length === 0) {
+        const msg =
+          "Não há ministérios disponíveis sob sua gestão para este culto modelo.";
+        setRecurringError(msg);
+        announce(msg);
+        return;
+      }
+      targetTitle = selectedRecurringEvent.name;
+      targetDetails = selectedRecurringEvent.description || "";
+    } else {
+      const nextTitleError = validateTitleValue(formTitle);
+      setDirtyFields((prev) => ({ ...prev, title: true }));
+      setFieldErrors((prev) => ({ ...prev, title: nextTitleError }));
+      if (nextTitleError) {
+        announce(nextTitleError);
+        titleInputRef.current?.focus();
+        return;
+      }
+      if (resolvedCreateDepartmentIds.length === 0) {
+        setDrawerFormError("Selecione um ministério para criar a escala.");
+        return;
+      }
+      targetTitle = formTitle.trim();
+      targetDetails = formDetails.trim();
+    }
+
+    const datesCheck = validateDateSlotsList();
+    setDirtyFields((prev) => ({ ...prev, dates: true }));
+    setFieldErrors((prev) => ({ ...prev, dates: datesCheck.error }));
+    if (datesCheck.error) {
+      announce(datesCheck.error);
+      if (datesCheck.focusSlotId !== null) {
+        dateSlotInputRefs.current.get(datesCheck.focusSlotId)?.focus();
+      }
       return;
     }
 
-    setIsSavingSchedule(true);
-    const createRes = await createSchedule({
-      departmentId: effectiveFormMinistryId,
-      name: trimmedTitle,
-      scheduleAt,
-      description: trimmedDetails,
-      selfSignup: Boolean(formSelfSignup),
-      ...(formSelfSignup
-        ? { volunteersNeeded: Number(formVolunteersNeeded) }
-        : {}),
-    });
+    const timesCheck = validateTimeSlotsList();
+    setDirtyFields((prev) => ({ ...prev, times: true }));
+    setFieldErrors((prev) => ({ ...prev, times: timesCheck.error }));
+    if (timesCheck.error) {
+      announce(timesCheck.error);
+      if (timesCheck.focusSlotId !== null) {
+        timeSlotInputRefs.current.get(timesCheck.focusSlotId)?.focus();
+      }
+      return;
+    }
 
-    if (!createRes.ok || !createRes.data) {
+    const schedulePairs = [];
+    for (const dateIso of datesCheck.dates) {
+      for (const time of timesCheck.times) {
+        const scheduleAt = buildIsoDateTimeInZone(dateIso, time, APP_TIME_ZONE);
+        if (!scheduleAt) {
+          const msg = `Não foi possível montar a data ${formatIsoDatePtBr(dateIso)} às ${time}.`;
+          setFieldErrors((prev) => ({ ...prev, dates: msg }));
+          announce(msg);
+          return;
+        }
+        if (
+          scheduleWindow &&
+          !isScheduleAtInsideWindow(scheduleAt, scheduleWindow)
+        ) {
+          const msg = `Data/horário (${formatIsoDatePtBr(dateIso)} às ${time}) fora do período liberado (até ${formatIsoDatePtBr(scheduleWindow.lastEditableDay)}).`;
+          setFieldErrors((prev) => ({ ...prev, dates: msg }));
+          announce(msg);
+          return;
+        }
+        schedulePairs.push({ dateIso, time, scheduleAt });
+      }
+    }
+
+    const nextVolError = formSelfSignup
+      ? validateVolunteersNeededValue(formVolunteersNeeded)
+      : "";
+    setDirtyFields((prev) => ({ ...prev, volunteersNeeded: true }));
+    setFieldErrors((prev) => ({ ...prev, volunteersNeeded: nextVolError }));
+    if (nextVolError) {
+      announce(nextVolError);
+      volunteersNeededInputRef.current?.focus();
+      return;
+    }
+
+    const canAssignSelectedMembers =
+      showMemberSelector && selectedMemberIds.length > 0;
+    const unavailablePicks = canAssignSelectedMembers
+      ? visibleMembers.filter(
+          (member) =>
+            selectedMemberIds.includes(member.id) &&
+            needsAttention(member.availability)
+        )
+      : [];
+    if (unavailablePicks.length > 0 && !acknowledgedUnavailable) {
+      setUnavailablePicksToConfirm(unavailablePicks);
+      unavailableDialogRef.current?.showModal();
+      return;
+    }
+
+    const payloads = [];
+    for (const departmentId of resolvedCreateDepartmentIds) {
+      for (const pair of schedulePairs) {
+        payloads.push({
+          departmentId,
+          name: targetTitle,
+          scheduleAt: pair.scheduleAt,
+          description: targetDetails,
+          selfSignup: Boolean(formSelfSignup),
+          ...(formSelfSignup
+            ? { volunteersNeeded: Number(formVolunteersNeeded) }
+            : {}),
+          ...(isRecurringCreate && selectedRecurringEvent
+            ? { recurringEventId: selectedRecurringEvent.id }
+            : {}),
+        });
+      }
+    }
+
+    setIsSavingSchedule(true);
+    const createdIds = [];
+    let skippedCount = 0;
+    let firstError = "";
+
+    for (const body of payloads) {
+      const res = await createSchedule(body);
+      if (res.ok && res.data?.id) {
+        createdIds.push(res.data.id);
+      } else if (res.status === 409) {
+        skippedCount += 1;
+      } else if (!firstError) {
+        firstError = res.error || "Não foi possível criar a(s) escala(s).";
+      }
+    }
+
+    if (createdIds.length === 0) {
       setIsSavingSchedule(false);
+      if (skippedCount > 0 && payloads.length > 1) {
+        notifySchedulesChanged();
+        await closeAnimatedRightDrawer(dialogRef.current);
+        toast.success(
+          `Nenhuma escala nova criada (${skippedCount} já existia(m)).`
+        );
+        return;
+      }
       const msg =
-        createRes.error || "Não foi possível criar o rascunho da escala.";
+        firstError ||
+        (skippedCount > 0
+          ? "Já existe uma escala cadastrada para este dia e horário."
+          : "Não foi possível criar a(s) escala(s).");
       setDrawerFormError(msg);
       announce(msg);
       return;
     }
 
-    const createdId = createRes.data.id;
     const collectedWarnings = [];
     let assignWarningError = "";
-    const assignableSelectedIds = selectedMemberIds.filter((id) =>
-      canAssignMemberToSchedule(currentUser, {
-        id,
-        role: roleByMemberId.get(id),
-      })
-    );
-
-    if (!formSelfSignup && assignableSelectedIds.length > 0) {
-      const assignResults = await Promise.all(
-        assignableSelectedIds.map((credentialId) =>
-          assignCredentialToSchedule(createdId, credentialId)
+    const assignableSelectedIds = canAssignSelectedMembers
+      ? selectedMemberIds.filter((id) =>
+          canAssignMemberToSchedule(currentUser, {
+            id,
+            role: roleByMemberId.get(id),
+          })
         )
-      );
-      for (const res of assignResults) {
-        if (!res.ok && !assignWarningError) {
-          assignWarningError =
-            res.error || "Um ou mais membros não puderam ser escalados.";
-        } else if (res.ok && Array.isArray(res.data?.warnings)) {
-          for (const w of res.data.warnings) {
-            if (ASSIGNMENT_WARNING_LABELS[w]) {
-              collectedWarnings.push(ASSIGNMENT_WARNING_LABELS[w]);
+      : [];
+
+    if (assignableSelectedIds.length > 0) {
+      for (const createdId of createdIds) {
+        const assignResults = await Promise.all(
+          assignableSelectedIds.map((credentialId) =>
+            assignCredentialToSchedule(createdId, credentialId)
+          )
+        );
+        for (const res of assignResults) {
+          if (!res.ok && !assignWarningError) {
+            assignWarningError =
+              res.error || "Um ou mais membros não puderam ser escalados.";
+          } else if (res.ok && Array.isArray(res.data?.warnings)) {
+            for (const w of res.data.warnings) {
+              if (ASSIGNMENT_WARNING_LABELS[w]) {
+                collectedWarnings.push(ASSIGNMENT_WARNING_LABELS[w]);
+              }
             }
           }
         }
@@ -1093,16 +1341,430 @@ export function ScheduleFormDrawer({
 
     if (assignWarningError) {
       toast.error(
-        `Rascunho "${trimmedTitle}" criado, porém: ${assignWarningError}`
+        `${createdIds.length} ${createdIds.length === 1 ? "escala criada" : "escalas criadas"} para "${targetTitle}", porém: ${assignWarningError}`
       );
       return;
     }
 
     const uniqueWarnings = [...new Set(collectedWarnings)];
-    toast.success(
-      uniqueWarnings.length > 0
-        ? `Rascunho "${trimmedTitle}" adicionado (avisos: ${uniqueWarnings.join(", ")}).`
-        : `Rascunho "${trimmedTitle}" adicionado à escala.`
+    const extra = [];
+    if (skippedCount > 0) extra.push(`${skippedCount} já existente(s)`);
+    if (firstError) extra.push("algumas falharam");
+    if (uniqueWarnings.length > 0) extra.push(`avisos: ${uniqueWarnings.join(", ")}`);
+
+    if (createdIds.length === 1 && payloads.length === 1) {
+      toast.success(
+        extra.length > 0
+          ? `Rascunho "${targetTitle}" adicionado (${extra.join("; ")}).`
+          : `Rascunho "${targetTitle}" adicionado à escala.`
+      );
+    } else {
+      toast.success(
+        `${createdIds.length} ${createdIds.length === 1 ? "escala criada" : "escalas criadas"} como rascunho para "${targetTitle}"${
+          extra.length > 0 ? ` (${extra.join("; ")})` : ""
+        }.`
+      );
+    }
+  };
+
+  const totalCreateCount = useMemo(() => {
+    if (isEditing) return 1;
+    const deptCount = Math.max(1, resolvedCreateDepartmentIds.length);
+    return dateSlots.length * timeSlots.length * deptCount;
+  }, [
+    dateSlots.length,
+    isEditing,
+    resolvedCreateDepartmentIds.length,
+    timeSlots.length,
+  ]);
+
+  const canSubmitForm =
+    !isSavingSchedule &&
+    (!isRecurringCreate ||
+      (Boolean(selectedRecurringEvent) &&
+        resolvedCreateDepartmentIds.length > 0));
+
+  const renderSlotsInputs = () => (
+    <>
+      <div className={styles.drawerField}>
+        <div className={styles.fieldLabelRow}>
+          <span className={styles.drawerLabel}>
+            {dateSlots.length > 1 ? "Datas" : "Data"}
+          </span>
+          <span className={styles.requiredTag}>Obrigatório</span>
+        </div>
+
+        <div className={styles.slotList}>
+          {dateSlots.map((slot, index) => (
+            <div key={slot.id} className={styles.slotRow}>
+              <input
+                ref={(el) => {
+                  if (el) {
+                    dateSlotInputRefs.current.set(slot.id, el);
+                  } else {
+                    dateSlotInputRefs.current.delete(slot.id);
+                  }
+                }}
+                type="date"
+                aria-label={`Data ${index + 1}`}
+                value={slot.value}
+                min={todayIso}
+                max={scheduleWindow?.lastEditableDay || undefined}
+                required
+                aria-invalid={fieldErrors.dates ? "true" : "false"}
+                aria-describedby={fieldErrors.dates ? datesErrorId : undefined}
+                className={`${styles.drawerInput} ${styles.slotInput} ${
+                  fieldErrors.dates ? styles.drawerInputError : ""
+                }`}
+                onChange={(e) =>
+                  handleUpdateDateSlot(slot.id, e.currentTarget.value)
+                }
+              />
+              {dateSlots.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Remover data ${index + 1}`}
+                  title="Remover data"
+                  disabled={isSavingSchedule}
+                  className={styles.slotRemoveButton}
+                  onClick={() => handleRemoveDateSlot(slot.id)}
+                >
+                  <CloseIcon />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {fieldErrors.dates && (
+          <div id={datesErrorId} className={styles.fieldErrorMsg}>
+            <AlertCircleIcon className={styles.fieldErrorIcon} />
+            <span>{fieldErrors.dates}</span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          disabled={isSavingSchedule || dateSlots.length >= MAX_DATE_SLOTS}
+          className={styles.slotAddButton}
+          onClick={handleAddDateSlot}
+        >
+          <PlusIcon />
+          <span>Adicionar data</span>
+        </button>
+      </div>
+
+      <div className={styles.drawerField}>
+        <div className={styles.fieldLabelRow}>
+          <span className={styles.drawerLabel}>
+            {timeSlots.length > 1 ? "Horários" : "Horário"}
+          </span>
+          <span className={styles.requiredTag}>Obrigatório</span>
+        </div>
+
+        <div className={styles.slotList}>
+          {timeSlots.map((slot, index) => (
+            <div key={slot.id} className={styles.slotRow}>
+              <input
+                ref={(el) => {
+                  if (el) {
+                    timeSlotInputRefs.current.set(slot.id, el);
+                  } else {
+                    timeSlotInputRefs.current.delete(slot.id);
+                  }
+                }}
+                type="time"
+                aria-label={`Horário ${index + 1}`}
+                value={slot.value}
+                required
+                aria-invalid={fieldErrors.times ? "true" : "false"}
+                aria-describedby={fieldErrors.times ? timesErrorId : undefined}
+                className={`${styles.drawerInput} ${styles.slotInput} ${
+                  fieldErrors.times ? styles.drawerInputError : ""
+                }`}
+                onChange={(e) =>
+                  handleUpdateTimeSlot(slot.id, e.currentTarget.value)
+                }
+              />
+              {timeSlots.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Remover horário ${index + 1}`}
+                  title="Remover horário"
+                  disabled={isSavingSchedule}
+                  className={styles.slotRemoveButton}
+                  onClick={() => handleRemoveTimeSlot(slot.id)}
+                >
+                  <CloseIcon />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {fieldErrors.times && (
+          <div id={timesErrorId} className={styles.fieldErrorMsg}>
+            <AlertCircleIcon className={styles.fieldErrorIcon} />
+            <span>{fieldErrors.times}</span>
+          </div>
+        )}
+
+        <button
+          type="button"
+          disabled={isSavingSchedule || timeSlots.length >= MAX_TIME_SLOTS}
+          className={styles.slotAddButton}
+          onClick={handleAddTimeSlot}
+        >
+          <PlusIcon />
+          <span>Adicionar horário</span>
+        </button>
+      </div>
+
+      {totalCreateCount > 1 && (
+        <div className={styles.slotSummaryNote}>
+          <CalendarIcon />
+          <span>
+            Serão criadas <strong>{totalCreateCount} escalas</strong> (
+            {dateSlots.length} {dateSlots.length === 1 ? "data" : "datas"} ×{" "}
+            {timeSlots.length} {timeSlots.length === 1 ? "horário" : "horários"}
+            {resolvedCreateDepartmentIds.length > 1
+              ? ` × ${resolvedCreateDepartmentIds.length} ministérios`
+              : ""}
+            ).
+          </span>
+        </div>
+      )}
+    </>
+  );
+
+  const renderSelfSignupSection = () => (
+    <div
+      className={`${styles.switchCard} ${
+        formSelfSignup ? styles.switchCardActive : ""
+      }`}
+    >
+      <div className={styles.switchHeaderRow}>
+        <div className={styles.switchLead}>
+          <label htmlFor={selfSignupSwitchId} className={styles.switchTitle}>
+            Permitir inscrição voluntária
+          </label>
+          <p className={styles.switchHint}>
+            {totalCreateCount > 1 ? (
+              <>
+                Os próprios membros escolhem se querem entrar. Esta opção será
+                aplicada a <strong>todas as {totalCreateCount} escalas</strong>{" "}
+                criadas.
+              </>
+            ) : (
+              "Os próprios membros do ministério escolhem se querem entrar nesta escala até completar o número de vagas."
+            )}
+          </p>
+        </div>
+
+        <input
+          id={selfSignupSwitchId}
+          type="checkbox"
+          role="switch"
+          name="selfSignup"
+          checked={formSelfSignup}
+          className={styles.switchInput}
+          onChange={(e) => {
+            setFormSelfSignup(e.currentTarget.checked);
+            if (fieldErrors.volunteersNeeded) {
+              setFieldErrors((prev) => ({
+                ...prev,
+                volunteersNeeded: "",
+              }));
+            }
+          }}
+        />
+      </div>
+
+      {formSelfSignup && (
+        <div className={styles.volunteersNeededBox}>
+          <div className={styles.fieldLabelRow}>
+            <label
+              htmlFor={volunteersNeededInputId}
+              className={styles.drawerLabel}
+            >
+              {totalCreateCount > 1
+                ? "Vagas por escala (quantas pessoas podem entrar)"
+                : "Quantas pessoas podem entrar na escala"}
+            </label>
+            <span className={styles.requiredTag}>Obrigatório</span>
+          </div>
+          <input
+            ref={volunteersNeededInputRef}
+            id={volunteersNeededInputId}
+            name="volunteersNeeded"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={100}
+            step={1}
+            value={formVolunteersNeeded}
+            required
+            aria-invalid={fieldErrors.volunteersNeeded ? "true" : "false"}
+            aria-describedby={
+              fieldErrors.volunteersNeeded ? volunteersNeededErrorId : undefined
+            }
+            className={`${styles.drawerInput} ${
+              fieldErrors.volunteersNeeded ? styles.drawerInputError : ""
+            }`}
+            onChange={(e) => {
+              const nextVal = e.currentTarget.value;
+              setFormVolunteersNeeded(nextVal);
+              setDirtyFields((prev) => ({
+                ...prev,
+                volunteersNeeded: true,
+              }));
+              if (
+                fieldErrors.volunteersNeeded &&
+                !validateVolunteersNeededValue(nextVal)
+              ) {
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  volunteersNeeded: "",
+                }));
+              }
+            }}
+            onBlur={() => handleFieldBlur("volunteersNeeded")}
+          />
+          {fieldErrors.volunteersNeeded && (
+            <div id={volunteersNeededErrorId} className={styles.fieldErrorMsg}>
+              <AlertCircleIcon className={styles.fieldErrorIcon} />
+              <span>{fieldErrors.volunteersNeeded}</span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  const renderMemberSelectorSection = () => {
+    if (formSelfSignup) return null;
+
+    if (isMultiDate) {
+      return (
+        <p className={styles.recurringEmptyNote}>
+          Com várias datas selecionadas, você poderá escalar a equipe em cada
+          dia depois ou ativar a inscrição voluntária acima.
+        </p>
+      );
+    }
+
+    if (
+      !isEditing &&
+      isRecurringCreate &&
+      selectedRecurringEvent &&
+      resolvedCreateDepartmentIds.length > 1
+    ) {
+      return (
+        <p className={styles.recurringEmptyNote}>
+          Para escalar membros já na criação, selecione um único ministério
+          acima.
+        </p>
+      );
+    }
+
+    if (!showMemberSelector) return null;
+
+    return (
+      <fieldset className={styles.memberFieldset}>
+        <legend className={styles.fieldsetLegendRow}>
+          <span>Membro(s) escalado(s)</span>
+          <span className={styles.optionalTag}>Opcional</span>
+        </legend>
+
+        {!isEditing && isMultiTime && (
+          <p className={styles.switchHint}>
+            Opcional: os membros selecionados serão escalados nos{" "}
+            {timeSlots.length} horários escolhidos deste dia.
+          </p>
+        )}
+
+        {isLoadingAvailableMembers ? (
+          <p className={styles.recurringEmptyNote}>
+            Verificando disponibilidade dos membros...
+          </p>
+        ) : visibleMembers.length === 0 ? (
+          <p className={styles.recurringEmptyNote}>
+            Nenhum membro elegível disponível neste ministério ainda.
+          </p>
+        ) : (
+          <div className={styles.memberSelectorGrid}>
+            {visibleMembers.map((member) => {
+              const isSelected = selectedMemberIds.includes(member.id);
+
+              return (
+                <label
+                  key={member.id}
+                  className={`${styles.memberCard} ${
+                    isSelected ? styles.memberCardSelected : ""
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    name="selectedMembers"
+                    value={member.id}
+                    checked={isSelected}
+                    className="visually-hidden"
+                    onChange={() => handleToggleMember(member)}
+                  />
+                  <span className={styles.memberCardAvatar} aria-hidden="true">
+                    {member.initials}
+                  </span>
+                  <span className={styles.memberCardText}>
+                    <span className={styles.memberCardName}>
+                      <span className={styles.memberCardNameText}>
+                        {member.name}
+                      </span>
+                      {isUnavailableMember(member.availability) && (
+                        <CalendarXIcon
+                          className={styles.memberUnavailableIcon}
+                        />
+                      )}
+                      {missesWorship(member.availability) && (
+                        <ChurchIcon className={styles.memberWorshipIcon} />
+                      )}
+                    </span>
+                    <span className={styles.memberCardHandle}>
+                      {member.handle || "Primeiro acesso"}
+                    </span>
+                    {member.availability && (
+                      <span
+                        className={`${styles.memberAvailabilityTag} ${
+                          member.availability.available
+                            ? styles.memberAvailabilityOk
+                            : member.availability.isUnavailable
+                              ? styles.memberAvailabilityDanger
+                              : styles.memberAvailabilityWarn
+                        }`}
+                      >
+                        {member.availability.available
+                          ? "Disponível"
+                          : member.availability.isUnavailable
+                            ? "Ausência no horário"
+                            : "Sem disponibilidade"}
+                      </span>
+                    )}
+                    {missesWorship(member.availability) && (
+                      <span className={styles.memberWorshipTag}>
+                        No horário do culto
+                      </span>
+                    )}
+                  </span>
+                  {isSelected && (
+                    <span className={styles.memberCardCheck} aria-hidden="true">
+                      <CheckIcon />
+                    </span>
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        )}
+      </fieldset>
     );
   };
 
@@ -1132,7 +1794,7 @@ export function ScheduleFormDrawer({
           <h2 id={drawerTitleId} className={styles.scheduleDrawerTitle}>
             {isEditing
               ? "Editar escala"
-              : scheduleMode === "recurring"
+              : isRecurringCreate || totalCreateCount > 1
                 ? "Adicionar escalas"
                 : "Adicionar à escala"}
           </h2>
@@ -1182,8 +1844,8 @@ export function ScheduleFormDrawer({
                 }`}
                 onClick={handleSwitchToRecurringMode}
               >
-                <SwapIcon />
-                <span>Evento recorrente</span>
+                <ChurchIcon />
+                <span>Culto modelo</span>
               </button>
             </div>
           )}
@@ -1196,7 +1858,7 @@ export function ScheduleFormDrawer({
                     htmlFor={recurringSelectId}
                     className={styles.drawerLabel}
                   >
-                    Evento recorrente
+                    Culto modelo
                   </label>
                   <span className={styles.requiredTag}>Obrigatório</span>
                 </div>
@@ -1220,7 +1882,7 @@ export function ScheduleFormDrawer({
                       }
                     >
                       <option value="" disabled>
-                        Selecione um evento recorrente...
+                        Selecione um culto modelo...
                       </option>
                       {selectableRecurringEvents.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -1241,218 +1903,79 @@ export function ScheduleFormDrawer({
                   </>
                 ) : (
                   <p className={styles.recurringEmptyNote}>
-                    Nenhum evento recorrente disponível. Cadastre modelos na aba
-                    Eventos recorrentes para gerar escalas em lote.
+                    Nenhum culto modelo disponível. Cadastre modelos na aba
+                    Cultos modelos para reutilizá-los ao criar escalas.
                   </p>
                 )}
               </div>
 
               {selectedRecurringEvent && (
                 <>
-                  <div className={styles.drawerTwoCol}>
-                    <div className={styles.drawerField}>
-                      <div className={styles.fieldLabelRow}>
+                  <div className={styles.drawerField}>
+                    <div className={styles.fieldLabelRow}>
+                      {isRecurringMinistryLocked ? (
+                        <span className={styles.drawerLabel}>Ministério</span>
+                      ) : (
                         <label
-                          htmlFor={recurringMonthSelectId}
+                          htmlFor={recurringMinistrySelectId}
                           className={styles.drawerLabel}
                         >
-                          Mês de geração
+                          Ministério
                         </label>
-                        <span className={styles.requiredTag}>Obrigatório</span>
+                      )}
+                      <span
+                        className={
+                          isRecurringMinistryLocked
+                            ? styles.optionalTag
+                            : styles.requiredTag
+                        }
+                      >
+                        {isRecurringMinistryLocked
+                          ? "Somente leitura"
+                          : "Obrigatório"}
+                      </span>
+                    </div>
+
+                    {isRecurringMinistryLocked ? (
+                      <div className={styles.readonlyScopeBox}>
+                        <strong className={styles.readonlyScopeValue}>
+                          {availableRecurringDepartments[0]?.name ||
+                            "Nenhum ministério disponível"}
+                        </strong>
                       </div>
+                    ) : (
                       <select
-                        id={recurringMonthSelectId}
-                        name="recurringMonth"
-                        value={recurringMonth}
+                        id={recurringMinistrySelectId}
+                        name="recurringMinistry"
+                        value={recurringTargetDeptId}
                         className={styles.drawerSelect}
                         onChange={(e) => {
-                          setRecurringMonth(e.currentTarget.value);
-                          if (recurringError) setRecurringError("");
+                          setRecurringTargetDeptId(e.currentTarget.value);
+                          setSelectedMemberIds([]);
                         }}
                       >
-                        {windowMonthOptions.map((ym, idx) => (
-                          <option key={ym} value={ym}>
-                            {idx === 0
-                              ? "(mês atual)"
-                              : formatYearMonthFullPt(ym)}
-                          </option>
-                        ))}
-                        {windowMonthOptions.length > 1 && (
-                          <option value="">Todo o período liberado</option>
-                        )}
+                        <option value="all">
+                          {selectedRecurringEvent.isGeneral
+                            ? userIsAdmin
+                              ? "Todos os ministérios"
+                              : "Todos os meus ministérios"
+                            : availableRecurringDepartments.length === 1
+                              ? availableRecurringDepartments[0].name
+                              : `Todos do modelo (${availableRecurringDepartments.length})`}
+                        </option>
+                        {availableRecurringDepartments.length > 1 &&
+                          availableRecurringDepartments.map((dept) => (
+                            <option key={dept.id} value={dept.id}>
+                              {dept.name}
+                            </option>
+                          ))}
                       </select>
-                    </div>
-
-                    <div className={styles.drawerField}>
-                      <div className={styles.fieldLabelRow}>
-                        {isRecurringMinistryLocked ? (
-                          <span className={styles.drawerLabel}>Ministério</span>
-                        ) : (
-                          <label
-                            htmlFor={recurringMinistrySelectId}
-                            className={styles.drawerLabel}
-                          >
-                            Ministério
-                          </label>
-                        )}
-                        <span
-                          className={
-                            isRecurringMinistryLocked
-                              ? styles.optionalTag
-                              : styles.requiredTag
-                          }
-                        >
-                          {isRecurringMinistryLocked
-                            ? "Somente leitura"
-                            : "Obrigatório"}
-                        </span>
-                      </div>
-
-                      {isRecurringMinistryLocked ? (
-                        <div className={styles.readonlyScopeBox}>
-                          <strong className={styles.readonlyScopeValue}>
-                            {availableRecurringDepartments[0]?.name ||
-                              "Nenhum ministério disponível"}
-                          </strong>
-                        </div>
-                      ) : (
-                        <select
-                          id={recurringMinistrySelectId}
-                          name="recurringMinistry"
-                          value={recurringTargetDeptId}
-                          className={styles.drawerSelect}
-                          onChange={(e) =>
-                            setRecurringTargetDeptId(e.currentTarget.value)
-                          }
-                        >
-                          <option value="all">
-                            {selectedRecurringEvent.isGeneral
-                              ? userIsAdmin
-                                ? "Todos os ministérios"
-                                : "Todos os meus ministérios"
-                              : availableRecurringDepartments.length === 1
-                                ? availableRecurringDepartments[0].name
-                                : `Todos do modelo (${availableRecurringDepartments.length})`}
-                          </option>
-                          {availableRecurringDepartments.length > 1 &&
-                            availableRecurringDepartments.map((dept) => (
-                              <option key={dept.id} value={dept.id}>
-                                {dept.name}
-                              </option>
-                            ))}
-                        </select>
-                      )}
-                    </div>
-                  </div>
-
-                  <div
-                    className={`${styles.switchCard} ${
-                      formSelfSignup ? styles.switchCardActive : ""
-                    }`}
-                  >
-                    <div className={styles.switchHeaderRow}>
-                      <div className={styles.switchLead}>
-                        <label
-                          htmlFor={selfSignupSwitchId}
-                          className={styles.switchTitle}
-                        >
-                          Permitir inscrição voluntária
-                        </label>
-                        <p className={styles.switchHint}>
-                          <strong>Importante:</strong> esta opção será aplicada
-                          a{" "}
-                          <strong>
-                            todas as escalas que este evento recorrente criar
-                          </strong>
-                          .
-                        </p>
-                      </div>
-
-                      <input
-                        id={selfSignupSwitchId}
-                        type="checkbox"
-                        role="switch"
-                        name="recurringSelfSignup"
-                        checked={formSelfSignup}
-                        className={styles.switchInput}
-                        onChange={(e) => {
-                          setFormSelfSignup(e.currentTarget.checked);
-                          if (fieldErrors.volunteersNeeded) {
-                            setFieldErrors((prev) => ({
-                              ...prev,
-                              volunteersNeeded: "",
-                            }));
-                          }
-                        }}
-                      />
-                    </div>
-
-                    {formSelfSignup && (
-                      <div className={styles.volunteersNeededBox}>
-                        <div className={styles.fieldLabelRow}>
-                          <label
-                            htmlFor={volunteersNeededInputId}
-                            className={styles.drawerLabel}
-                          >
-                            Vagas por escala (quantas pessoas podem entrar)
-                          </label>
-                          <span className={styles.requiredTag}>Obrigatório</span>
-                        </div>
-                        <input
-                          ref={volunteersNeededInputRef}
-                          id={volunteersNeededInputId}
-                          name="volunteersNeeded"
-                          type="number"
-                          inputMode="numeric"
-                          min={1}
-                          max={100}
-                          step={1}
-                          value={formVolunteersNeeded}
-                          required
-                          aria-invalid={
-                            fieldErrors.volunteersNeeded ? "true" : "false"
-                          }
-                          aria-describedby={
-                            fieldErrors.volunteersNeeded
-                              ? volunteersNeededErrorId
-                              : undefined
-                          }
-                          className={`${styles.drawerInput} ${
-                            fieldErrors.volunteersNeeded
-                              ? styles.drawerInputError
-                              : ""
-                          }`}
-                          onChange={(e) => {
-                            const nextVal = e.currentTarget.value;
-                            setFormVolunteersNeeded(nextVal);
-                            setDirtyFields((prev) => ({
-                              ...prev,
-                              volunteersNeeded: true,
-                            }));
-                            if (
-                              fieldErrors.volunteersNeeded &&
-                              !validateVolunteersNeededValue(nextVal)
-                            ) {
-                              setFieldErrors((prev) => ({
-                                ...prev,
-                                volunteersNeeded: "",
-                              }));
-                            }
-                          }}
-                          onBlur={() => handleFieldBlur("volunteersNeeded")}
-                        />
-                        {fieldErrors.volunteersNeeded && (
-                          <div
-                            id={volunteersNeededErrorId}
-                            className={styles.fieldErrorMsg}
-                          >
-                            <AlertCircleIcon className={styles.fieldErrorIcon} />
-                            <span>{fieldErrors.volunteersNeeded}</span>
-                          </div>
-                        )}
-                      </div>
                     )}
                   </div>
+
+                  {renderSlotsInputs()}
+                  {renderSelfSignupSection()}
+                  {renderMemberSelectorSection()}
                 </>
               )}
             </>
@@ -1496,118 +2019,119 @@ export function ScheduleFormDrawer({
                   onBlur={() => handleFieldBlur("title")}
                 />
                 {fieldErrors.title && (
-                  <div
-                    id={drawerTitleErrorId}
-                    className={styles.fieldErrorMsg}
-                  >
+                  <div id={drawerTitleErrorId} className={styles.fieldErrorMsg}>
                     <AlertCircleIcon className={styles.fieldErrorIcon} />
                     <span>{fieldErrors.title}</span>
                   </div>
                 )}
               </div>
 
-              <div className={styles.drawerTwoCol}>
-                <div className={styles.drawerField}>
-                  <div className={styles.fieldLabelRow}>
-                    <label
-                      htmlFor={drawerDateInputId}
-                      className={styles.drawerLabel}
-                    >
-                      Data
-                    </label>
-                    <span className={styles.requiredTag}>Obrigatório</span>
-                  </div>
-                  <input
-                    ref={dateInputRef}
-                    id={drawerDateInputId}
-                    name="dateIso"
-                    type="date"
-                    value={formDateIso}
-                    min={todayIso}
-                    max={scheduleWindow?.lastEditableDay || undefined}
-                    required
-                    aria-invalid={fieldErrors.dateIso ? "true" : "false"}
-                    aria-describedby={
-                      fieldErrors.dateIso ? drawerDateErrorId : undefined
-                    }
-                    className={`${styles.drawerInput} ${
-                      fieldErrors.dateIso ? styles.drawerInputError : ""
-                    }`}
-                    onChange={(e) => {
-                      const val = e.currentTarget.value;
-                      setFormDateIso(val);
-                      setDirtyFields((prev) => ({ ...prev, dateIso: true }));
-                      if (
-                        fieldErrors.dateIso &&
-                        !validateDateIsoValue(val, todayIso, scheduleWindow)
-                      ) {
-                        setFieldErrors((prev) => ({ ...prev, dateIso: "" }));
-                      }
-                    }}
-                    onBlur={() => handleFieldBlur("dateIso")}
-                  />
-                  {fieldErrors.dateIso && (
-                    <div
-                      id={drawerDateErrorId}
-                      className={styles.fieldErrorMsg}
-                    >
-                      <AlertCircleIcon className={styles.fieldErrorIcon} />
-                      <span>{fieldErrors.dateIso}</span>
+              {isEditing ? (
+                <div className={styles.drawerTwoCol}>
+                  <div className={styles.drawerField}>
+                    <div className={styles.fieldLabelRow}>
+                      <label
+                        htmlFor={drawerDateInputId}
+                        className={styles.drawerLabel}
+                      >
+                        Data
+                      </label>
+                      <span className={styles.requiredTag}>Obrigatório</span>
                     </div>
-                  )}
-                </div>
+                    <input
+                      ref={dateInputRef}
+                      id={drawerDateInputId}
+                      name="dateIso"
+                      type="date"
+                      value={formDateIso}
+                      min={todayIso}
+                      max={scheduleWindow?.lastEditableDay || undefined}
+                      required
+                      aria-invalid={fieldErrors.dateIso ? "true" : "false"}
+                      aria-describedby={
+                        fieldErrors.dateIso ? drawerDateErrorId : undefined
+                      }
+                      className={`${styles.drawerInput} ${
+                        fieldErrors.dateIso ? styles.drawerInputError : ""
+                      }`}
+                      onChange={(e) => {
+                        const val = e.currentTarget.value;
+                        setFormDateIso(val);
+                        setDirtyFields((prev) => ({ ...prev, dateIso: true }));
+                        if (
+                          fieldErrors.dateIso &&
+                          !validateDateIsoValue(val, todayIso, scheduleWindow)
+                        ) {
+                          setFieldErrors((prev) => ({ ...prev, dateIso: "" }));
+                        }
+                      }}
+                      onBlur={() => handleFieldBlur("dateIso")}
+                    />
+                    {fieldErrors.dateIso && (
+                      <div
+                        id={drawerDateErrorId}
+                        className={styles.fieldErrorMsg}
+                      >
+                        <AlertCircleIcon className={styles.fieldErrorIcon} />
+                        <span>{fieldErrors.dateIso}</span>
+                      </div>
+                    )}
+                  </div>
 
-                <div className={styles.drawerField}>
-                  <div className={styles.fieldLabelRow}>
-                    <label
-                      htmlFor={drawerTimeInputId}
-                      className={styles.drawerLabel}
-                    >
-                      Horário
-                    </label>
-                    <span className={styles.requiredTag}>Obrigatório</span>
-                  </div>
-                  <input
-                    ref={timeInputRef}
-                    id={drawerTimeInputId}
-                    name="time"
-                    type="time"
-                    value={formTime}
-                    required
-                    aria-invalid={fieldErrors.time ? "true" : "false"}
-                    aria-describedby={
-                      fieldErrors.time ? drawerTimeErrorId : undefined
-                    }
-                    className={`${styles.drawerInput} ${
-                      fieldErrors.time ? styles.drawerInputError : ""
-                    }`}
-                    onChange={(e) => {
-                      const val = e.currentTarget.value;
-                      setFormTime(val);
-                      setDirtyFields((prev) => ({ ...prev, time: true }));
-                      if (fieldErrors.time && !validateTimeValue(val)) {
-                        setFieldErrors((prev) => ({ ...prev, time: "" }));
-                      }
-                    }}
-                    onBlur={() => handleFieldBlur("time")}
-                  />
-                  {fieldErrors.time && (
-                    <div
-                      id={drawerTimeErrorId}
-                      className={styles.fieldErrorMsg}
-                    >
-                      <AlertCircleIcon className={styles.fieldErrorIcon} />
-                      <span>{fieldErrors.time}</span>
+                  <div className={styles.drawerField}>
+                    <div className={styles.fieldLabelRow}>
+                      <label
+                        htmlFor={drawerTimeInputId}
+                        className={styles.drawerLabel}
+                      >
+                        Horário
+                      </label>
+                      <span className={styles.requiredTag}>Obrigatório</span>
                     </div>
-                  )}
+                    <input
+                      ref={timeInputRef}
+                      id={drawerTimeInputId}
+                      name="time"
+                      type="time"
+                      value={formTime}
+                      required
+                      aria-invalid={fieldErrors.time ? "true" : "false"}
+                      aria-describedby={
+                        fieldErrors.time ? drawerTimeErrorId : undefined
+                      }
+                      className={`${styles.drawerInput} ${
+                        fieldErrors.time ? styles.drawerInputError : ""
+                      }`}
+                      onChange={(e) => {
+                        const val = e.currentTarget.value;
+                        setFormTime(val);
+                        setDirtyFields((prev) => ({ ...prev, time: true }));
+                        if (fieldErrors.time && !validateTimeValue(val)) {
+                          setFieldErrors((prev) => ({ ...prev, time: "" }));
+                        }
+                      }}
+                      onBlur={() => handleFieldBlur("time")}
+                    />
+                    {fieldErrors.time && (
+                      <div
+                        id={drawerTimeErrorId}
+                        className={styles.fieldErrorMsg}
+                      >
+                        <AlertCircleIcon className={styles.fieldErrorIcon} />
+                        <span>{fieldErrors.time}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                renderSlotsInputs()
+              )}
 
               {isFromAgenda && (
                 <p className={styles.switchHint}>
                   Escala criada pela Agenda Anual
-                  {event?.agendaSlot ? ` (evento às ${event.agendaSlot})` : ""}. Ajustar o horário aqui não muda o
-                  evento na agenda.
+                  {event?.agendaSlot ? ` (evento às ${event.agendaSlot})` : ""}.
+                  Ajustar o horário aqui não muda o evento na agenda.
                 </p>
               )}
 
@@ -1670,211 +2194,8 @@ export function ScheduleFormDrawer({
                 )}
               </div>
 
-              <div
-                className={`${styles.switchCard} ${
-                  formSelfSignup ? styles.switchCardActive : ""
-                }`}
-              >
-                <div className={styles.switchHeaderRow}>
-                  <div className={styles.switchLead}>
-                    <label
-                      htmlFor={selfSignupSwitchId}
-                      className={styles.switchTitle}
-                    >
-                      Permitir inscrição voluntária
-                    </label>
-                    <p className={styles.switchHint}>
-                      Os próprios membros do ministério escolhem se querem entrar
-                      nesta escala até completar o número de vagas.
-                    </p>
-                  </div>
-
-                  <input
-                    id={selfSignupSwitchId}
-                    type="checkbox"
-                    role="switch"
-                    name="selfSignup"
-                    checked={formSelfSignup}
-                    className={styles.switchInput}
-                    onChange={(e) => {
-                      setFormSelfSignup(e.currentTarget.checked);
-                      if (fieldErrors.volunteersNeeded) {
-                        setFieldErrors((prev) => ({
-                          ...prev,
-                          volunteersNeeded: "",
-                        }));
-                      }
-                    }}
-                  />
-                </div>
-
-                {formSelfSignup && (
-                  <div className={styles.volunteersNeededBox}>
-                    <div className={styles.fieldLabelRow}>
-                      <label
-                        htmlFor={volunteersNeededInputId}
-                        className={styles.drawerLabel}
-                      >
-                        Quantas pessoas podem entrar na escala
-                      </label>
-                      <span className={styles.requiredTag}>Obrigatório</span>
-                    </div>
-                    <input
-                      ref={volunteersNeededInputRef}
-                      id={volunteersNeededInputId}
-                      name="volunteersNeeded"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={100}
-                      step={1}
-                      value={formVolunteersNeeded}
-                      required
-                      aria-invalid={
-                        fieldErrors.volunteersNeeded ? "true" : "false"
-                      }
-                      aria-describedby={
-                        fieldErrors.volunteersNeeded
-                          ? volunteersNeededErrorId
-                          : undefined
-                      }
-                      className={`${styles.drawerInput} ${
-                        fieldErrors.volunteersNeeded
-                          ? styles.drawerInputError
-                          : ""
-                      }`}
-                      onChange={(e) => {
-                        const nextVal = e.currentTarget.value;
-                        setFormVolunteersNeeded(nextVal);
-                        setDirtyFields((prev) => ({
-                          ...prev,
-                          volunteersNeeded: true,
-                        }));
-                        if (
-                          fieldErrors.volunteersNeeded &&
-                          !validateVolunteersNeededValue(nextVal)
-                        ) {
-                          setFieldErrors((prev) => ({
-                            ...prev,
-                            volunteersNeeded: "",
-                          }));
-                        }
-                      }}
-                      onBlur={() => handleFieldBlur("volunteersNeeded")}
-                    />
-                    {fieldErrors.volunteersNeeded && (
-                      <div
-                        id={volunteersNeededErrorId}
-                        className={styles.fieldErrorMsg}
-                      >
-                        <AlertCircleIcon className={styles.fieldErrorIcon} />
-                        <span>{fieldErrors.volunteersNeeded}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {!formSelfSignup && (
-                <fieldset className={styles.memberFieldset}>
-                  <legend className={styles.fieldsetLegendRow}>
-                    <span>Membro(s) escalado(s)</span>
-                    <span className={styles.optionalTag}>Opcional</span>
-                  </legend>
-
-                  {isLoadingAvailableMembers ? (
-                    <p className={styles.recurringEmptyNote}>
-                      Verificando disponibilidade dos membros...
-                    </p>
-                  ) : visibleMembers.length === 0 ? (
-                    <p className={styles.recurringEmptyNote}>
-                      Nenhum membro elegível disponível neste ministério ainda.
-                    </p>
-                  ) : (
-                    <div className={styles.memberSelectorGrid}>
-                      {visibleMembers.map((member) => {
-                        const isSelected = selectedMemberIds.includes(
-                          member.id
-                        );
-
-                        return (
-                          <label
-                            key={member.id}
-                            className={`${styles.memberCard} ${
-                              isSelected ? styles.memberCardSelected : ""
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              name="selectedMembers"
-                              value={member.id}
-                              checked={isSelected}
-                              className="visually-hidden"
-                              onChange={() => handleToggleMember(member)}
-                            />
-                            <span
-                              className={styles.memberCardAvatar}
-                              aria-hidden="true"
-                            >
-                              {member.initials}
-                            </span>
-                            <span className={styles.memberCardText}>
-                              <span className={styles.memberCardName}>
-                                <span className={styles.memberCardNameText}>
-                                  {member.name}
-                                </span>
-                                {isUnavailableMember(member.availability) && (
-                                  <CalendarXIcon
-                                    className={styles.memberUnavailableIcon}
-                                  />
-                                )}
-                                {missesWorship(member.availability) && (
-                                  <ChurchIcon
-                                    className={styles.memberWorshipIcon}
-                                  />
-                                )}
-                              </span>
-                              <span className={styles.memberCardHandle}>
-                                {member.handle || "Primeiro acesso"}
-                              </span>
-                              {member.availability && (
-                                <span
-                                  className={`${styles.memberAvailabilityTag} ${
-                                    member.availability.available
-                                      ? styles.memberAvailabilityOk
-                                      : member.availability.isUnavailable
-                                        ? styles.memberAvailabilityDanger
-                                        : styles.memberAvailabilityWarn
-                                  }`}
-                                >
-                                  {member.availability.available
-                                    ? "Disponível"
-                                    : member.availability.isUnavailable
-                                      ? "Ausência no horário"
-                                      : "Sem disponibilidade"}
-                                </span>
-                              )}
-                              {missesWorship(member.availability) && (
-                                <span className={styles.memberWorshipTag}>
-                                  No horário do culto
-                                </span>
-                              )}
-                            </span>
-                            {isSelected && (
-                              <span
-                                className={styles.memberCardCheck}
-                                aria-hidden="true"
-                              >
-                                <CheckIcon />
-                              </span>
-                            )}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                </fieldset>
-              )}
+              {renderSelfSignupSection()}
+              {renderMemberSelectorSection()}
 
               <div className={styles.drawerField}>
                 <div className={styles.fieldLabelRow}>
@@ -1919,13 +2240,7 @@ export function ScheduleFormDrawer({
           </button>
           <button
             type="submit"
-            disabled={
-              isSavingSchedule ||
-              (isRecurringCreate &&
-                (!selectedRecurringEvent ||
-                  recurringPreview.totalSlots === 0 ||
-                  availableRecurringDepartments.length === 0))
-            }
+            disabled={!canSubmitForm}
             aria-busy={isSavingSchedule}
             className={styles.drawerSubmitButton}
           >
@@ -1937,14 +2252,8 @@ export function ScheduleFormDrawer({
                   : "Criando..."
                 : isEditing
                   ? "Salvar alterações"
-                  : isRecurringCreate
-                    ? recurringTotalDrafts > 0
-                      ? `Criar ${recurringTotalDrafts} ${
-                          recurringTotalDrafts === 1
-                            ? "rascunho"
-                            : "rascunhos"
-                        }`
-                      : "Criar rascunhos"
+                  : totalCreateCount > 1
+                    ? `Criar ${totalCreateCount} rascunhos`
                     : "Salvar rascunho"}
             </span>
           </button>
@@ -1970,7 +2279,9 @@ export function ScheduleFormDrawer({
             ) &&
               "Um dos voluntários escalados vai deixar de ir ao próprio horário de culto. "}
             Vale conversar com{" "}
-            {unavailablePicksToConfirm.length === 1 ? "essa pessoa" : "essas pessoas"}{" "}
+            {unavailablePicksToConfirm.length === 1
+              ? "essa pessoa"
+              : "essas pessoas"}{" "}
             antes de manter a escala.
           </p>
           <ul className={styles.unavailablePickList}>

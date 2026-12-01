@@ -1,12 +1,31 @@
 import { z } from "zod";
 import { ROLE_LIST } from "../../shared/auth/roles.js";
 
-const department = z.object({ id: z.uuid(), name: z.string() });
+const department = z.object({ id: z.uuid(), name: z.string(), hasSongs: z.boolean().optional() });
 const person = z.object({
   id: z.uuid(),
   name: z.string(),
   username: z.string().nullable(),
   role: z.enum(ROLE_LIST).optional(),
+});
+const scheduleSong = z.object({
+  id: z.uuid(),
+  scheduleId: z.uuid(),
+  position: z.number().int(),
+  title: z.string(),
+  artist: z.string(),
+  album: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+  deezerTrackId: z.string().nullable(),
+  deezerLink: z.string().nullable(),
+  durationSeconds: z.number().int().nullable(),
+  musicalKey: z.string().nullable(),
+  notes: z.string().nullable(),
+  lyrics: z.string().nullable(),
+  lyricsSource: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  addedBy: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 });
 const changeStatus = z.enum(["NONE", "REQUESTED", "REJECTED", "DECLINED"]).meta({
   description:
@@ -40,6 +59,7 @@ const scheduleBase = z.object({
   }),
   department,
   assignedCount: z.number().int().meta({ description: "Quantidade de pessoas escaladas." }),
+  songsCount: z.number().int().optional().meta({ description: "Quantidade de músicas vinculadas à escala." }),
 });
 
 export const scheduleList = z.array(scheduleBase);
@@ -75,6 +95,7 @@ export const schedule = scheduleBase.extend({
       }),
     }),
   ),
+  songs: z.array(scheduleSong).optional(),
 });
 
 export const assigned = z.object({

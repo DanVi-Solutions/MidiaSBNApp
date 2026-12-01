@@ -11,6 +11,7 @@ import { notificationsRouter } from "./modules/notifications/notifications.route
 import { recurringEventsRouter } from "./modules/recurring-events/recurring-events.routes.js";
 import { schedulesRouter } from "./modules/schedules/schedules.routes.js";
 import { sessionsRouter } from "./modules/sessions/sessions.routes.js";
+import { songsRouter } from "./modules/songs/songs.routes.js";
 import { systemRouter } from "./modules/system/system.routes.js";
 import { unavailabilitiesRouter } from "./modules/unavailabilities/unavailabilities.routes.js";
 import { docsRoutes } from "./shared/docs/docs.routes.js";
@@ -31,6 +32,7 @@ const modules = [
   agendaRouter,
   schedulesRouter,
   demandsRouter,
+  songsRouter,
   changeRequestsRouter,
   notificationsRouter,
   systemRouter,

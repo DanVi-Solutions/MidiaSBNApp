@@ -2796,3 +2796,527 @@
   width: 15px;
   height: 15px;
 }
+
+/* Multi-date / Multi-time slots in ScheduleFormDrawer */
+.slotSectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.slotList {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+
+@media (min-width: 460px) {
+  .slotList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.slotRow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.slotInput {
+  min-width: 0;
+  flex: 1;
+}
+
+.slotRemoveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 44px;
+  border: 1px solid var(--border-input);
+  border-radius: 10px;
+  background-color: var(--surface-card);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .slotRemoveButton:hover:not(:disabled) {
+    background-color: var(--status-error-bg);
+    border-color: var(--status-danger-border);
+    color: var(--status-danger-ink);
+  }
+}
+
+.slotRemoveButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.slotAddButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0.42rem 0.85rem;
+  border: 1px dashed var(--border-dashed);
+  border-radius: 10px;
+  background-color: var(--surface-card);
+  color: var(--ink-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .slotAddButton:hover:not(:disabled) {
+    background-color: var(--surface-workspace);
+    border-color: var(--ink-primary);
+  }
+}
+
+.slotAddButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.slotSummaryNote {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 11px;
+  background-color: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.slotSummaryNote strong {
+  color: var(--ink-primary);
+}
+
+/* Músicas do culto dentro do card da Escala do Mês */
+.eventSongsSection {
+  margin-block-start: 0.9rem;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background-color: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.eventSongsHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+
+.eventSongsToggleBtn {
+  flex: 1 1 200px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0.28rem 0.45rem 0.28rem 0.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.eventSongsTitleLead {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eventSongsToggleBtn:hover {
+    background-color: var(--surface-card);
+  }
+}
+
+.eventSongsChevron {
+  width: 15px;
+  height: 15px;
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.eventSongsChevronOpen {
+  transform: rotate(180deg);
+}
+
+.eventSongsIcon {
+  width: 15px;
+  height: 15px;
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+}
+
+.eventSongsTitle {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.eventSongsCountPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.eventSongsActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.eventSongsBtn,
+.eventSongsAddBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0.3rem 0.68rem;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.eventSongsBtn {
+  border: 1px solid var(--border-input);
+  background-color: var(--surface-card);
+  color: var(--ink-primary);
+}
+
+.eventSongsAddBtn {
+  border: 1px solid var(--btn-primary-border);
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eventSongsBtn:hover:not(:disabled) {
+    background-color: var(--surface-workspace);
+    border-color: var(--ink-secondary);
+  }
+  .eventSongsAddBtn:hover:not(:disabled) {
+    background-color: var(--btn-primary-hover);
+  }
+}
+
+.eventSongsEmpty {
+  font-size: 0.79rem;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+
+.eventSongsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.eventSongRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+  padding: 0.52rem 0.68rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background-color: var(--surface-card);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.eventSongRowDragging {
+  opacity: 0.5;
+}
+
+.eventSongRowTouchDragging {
+  position: relative;
+  z-index: 10;
+  border-color: var(--accent);
+  background-color: var(--surface-card);
+  box-shadow: var(--shadow-picker);
+  opacity: 0.96;
+  pointer-events: none;
+  transition: none;
+}
+
+.eventSongRowDropTarget {
+  border-color: var(--accent);
+  background-color: var(--accent-tint);
+}
+
+.eventSongDragHandle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: grab;
+  flex-shrink: 0;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.eventSongDragHandleHolding {
+  background-color: var(--accent-soft);
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 2px var(--accent);
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.eventSongDragHandle:active {
+  cursor: grabbing;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eventSongDragHandle:hover:not(:disabled) {
+    background-color: var(--surface-subtle);
+    color: var(--ink-primary);
+  }
+}
+
+.eventSongDragHandle:focus-visible,
+.eventSongsToggleBtn:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
+}
+
+.eventSongLead {
+  display: flex;
+  align-items: center;
+  gap: 0.58rem;
+  min-width: 0;
+  flex: 1 1 210px;
+}
+
+.eventSongPos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background-color: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.eventSongText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.eventSongTitleLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.eventSongTitle {
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.eventSongKey {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background-color: var(--accent-tint);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.eventSongArtist {
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eventSongControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.eventSongMiniBtn,
+.eventSongDangerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 30px;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background-color: var(--surface-subtle);
+  color: var(--ink-primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.eventSongMiniBtn svg,
+.eventSongDangerBtn svg,
+.eventSongsBtn svg,
+.eventSongsAddBtn svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .eventSongMiniBtn:hover:not(:disabled) {
+    background-color: var(--surface-workspace);
+    border-color: var(--ink-secondary);
+  }
+  .eventSongDangerBtn:hover:not(:disabled) {
+    background-color: var(--status-error-bg);
+    border-color: var(--status-danger-border);
+    color: var(--status-danger-ink);
+  }
+}
+
+.eventSongMiniBtn:disabled,
+.eventSongDangerBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.slotRemoveButton:focus-visible,
+.slotAddButton:focus-visible,
+.eventSongsBtn:focus-visible,
+.eventSongsAddBtn:focus-visible,
+.eventSongMiniBtn:focus-visible,
+.eventSongDangerBtn:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
+}
+
+.eventSongLyricsBtn {
+  justify-content: center;
+}
+
+@media (max-width: 639px) {
+  .eventSongsHeader {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+  }
+
+  .eventSongsToggleBtn {
+    width: 100%;
+    flex: none;
+    padding-inline: 0.15rem;
+  }
+
+  .eventSongsActions {
+    width: 100%;
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .eventSongsActions > button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 36px;
+  }
+
+  .eventSongControls {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
+  .eventSongLyricsBtn {
+    flex: 1 1 auto;
+    min-height: 36px;
+  }
+
+  .eventSongControls > .eventSongMiniBtn:not(.eventSongLyricsBtn),
+  .eventSongControls > .eventSongDangerBtn {
+    flex: 0 0 auto;
+    min-width: 36px;
+    min-height: 36px;
+  }
+}

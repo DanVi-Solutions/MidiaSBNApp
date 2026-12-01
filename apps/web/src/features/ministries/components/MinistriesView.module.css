@@ -760,6 +760,18 @@
   background-color: var(--accent-tint);
 }
 
+.switchCardDisabled {
+  opacity: 0.62;
+  background-color: var(--surface-disabled);
+  border-color: var(--border-disabled);
+  cursor: not-allowed;
+}
+
+.switchCardDisabled .switchTitle,
+.switchCardDisabled .switchInput {
+  cursor: not-allowed;
+}
+
 .switchHeaderRow {
   display: flex;
   align-items: center;

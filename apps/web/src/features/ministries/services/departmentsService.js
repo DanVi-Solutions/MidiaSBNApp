@@ -4,7 +4,12 @@ export function listDepartments() {
   return apiRequest("/departments");
 }
 
-export function createDepartment({ name, description, hasDemands = false }) {
+export function createDepartment({
+  name,
+  description,
+  hasDemands = false,
+  hasSongs = false,
+}) {
   const trimmedName = String(name ?? "").trim();
   const trimmedDescription = String(description ?? "").trim();
 
@@ -14,11 +19,12 @@ export function createDepartment({ name, description, hasDemands = false }) {
       name: trimmedName,
       ...(trimmedDescription ? { description: trimmedDescription } : {}),
       hasDemands: Boolean(hasDemands),
+      hasSongs: Boolean(hasSongs),
     },
   });
 }
 
-export function updateDepartment(id, { name, description, hasDemands }) {
+export function updateDepartment(id, { name, description, hasDemands, hasSongs }) {
   const body = {};
   if (name !== undefined) {
     body.name = String(name).trim();
@@ -29,6 +35,9 @@ export function updateDepartment(id, { name, description, hasDemands }) {
   }
   if (hasDemands !== undefined) {
     body.hasDemands = Boolean(hasDemands);
+  }
+  if (hasSongs !== undefined) {
+    body.hasSongs = Boolean(hasSongs);
   }
 
   return apiRequest(`/departments/${encodeURIComponent(id)}`, {

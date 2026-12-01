@@ -25,10 +25,15 @@ const hasDemands = z.boolean().meta({
   description: "Indica se o ministério utiliza a página de demandas.",
 });
 
+const hasSongs = z.boolean().meta({
+  description: "Indica se os membros do ministério podem gerenciar as músicas dos cultos.",
+});
+
 export const createBody = z.object({
   name,
   description: description.optional(),
   hasDemands: hasDemands.optional(),
+  hasSongs: hasSongs.optional(),
 });
 
 export const updateBody = z
@@ -38,8 +43,13 @@ export const updateBody = z
       description: "Descrição livre do ministério. Envie `null` para apagar.",
     }),
     hasDemands: hasDemands.optional(),
+    hasSongs: hasSongs.optional(),
   })
   .refine(
-    (data) => data.name !== undefined || data.description !== undefined || data.hasDemands !== undefined,
-    "Informe name, description e/ou hasDemands",
+    (data) =>
+      data.name !== undefined ||
+      data.description !== undefined ||
+      data.hasDemands !== undefined ||
+      data.hasSongs !== undefined,
+    "Informe name, description, hasDemands e/ou hasSongs",
   );

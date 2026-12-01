@@ -6,7 +6,7 @@ import {
 } from "../../shared/auth/departmentAccess.js";
 import { ROLES, isAdmin, isAtLeast } from "../../shared/auth/roles.js";
 import { AppError } from "../../shared/errors/AppError.js";
-import { isUniqueViolationOn } from "../../shared/errors/prismaErrors.js";
+import { isPrismaError, isUniqueViolationOn } from "../../shared/errors/prismaErrors.js";
 import { assertInsideWindow, scheduleWindow } from "../../shared/time/scheduleWindow.js";
 import { formatMoment } from "../../shared/time/formatting.js";
 import { conflictsWithWorship } from "../../shared/time/worshipServices.js";
@@ -417,7 +417,17 @@ export function createSchedulesService({
       assertCanManageSchedulesOf(auth, data.departmentId);
       assertInsideWindow(data.scheduleAt);
       ensureVolunteersNeededWhenSelfSignup(data);
-      return repository.create(data);
+      try {
+        return await repository.create(data);
+      } catch (error) {
+        if (isPrismaError(error, "P2002")) {
+          throw AppError.conflict("Já existe uma escala para este culto modelo neste dia e horário");
+        }
+        if (isPrismaError(error, "P2003")) {
+          throw AppError.notFound("Culto modelo não encontrado");
+        }
+        throw error;
+      }
     },
 
     async update(auth, id, changes) {

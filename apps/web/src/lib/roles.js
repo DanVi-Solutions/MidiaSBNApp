@@ -431,6 +431,32 @@ export function canManageAnyDemands(actor, departments = []) {
   );
 }
 
+export function canManageSongs(actor, departments = []) {
+  if (!actor) return false;
+  if (isAdmin(actor)) return true;
+  return getAssignableDepartments(actor, departments).some(
+    (dept) => Boolean(dept?.hasSongs)
+  );
+}
+
+export function canManageScheduleSongs(actor, scheduleEvent) {
+  if (!actor || !scheduleEvent) return false;
+  if (!scheduleEvent.departmentHasSongs) return false;
+  if (isAdmin(actor)) return true;
+  const deptId = scheduleEvent.ministryId || scheduleEvent.department?.id;
+  if (!deptId) return false;
+  if (!getDepartmentIds(actor).includes(deptId)) return false;
+  if (isAtLeast(actor, ROLES.DEPARTMENT_MANAGER)) return true;
+  const assignments = Array.isArray(scheduleEvent.assignments)
+    ? scheduleEvent.assignments
+    : [];
+  return assignments.some(
+    (person) =>
+      (person.memberId || person.credential?.id) === actor.id &&
+      person.changeStatus !== "DECLINED"
+  );
+}
+
 export function computeInitials(name) {
   const parts = String(name ?? "")
     .trim()

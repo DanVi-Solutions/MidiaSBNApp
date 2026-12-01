@@ -5,6 +5,7 @@ const departmentSelect = {
   name: true,
   description: true,
   hasDemands: true,
+  hasSongs: true,
   _count: { select: { credentials: { where: { pending: false, credential: { role: { not: "DEVELOPER" } } } } } },
 };
 
@@ -33,6 +34,13 @@ export const departmentsRepository = {
 
   async findById(id) {
     return toDepartment(await prisma.department.findUnique({ where: { id }, select: departmentSelect }));
+  },
+
+  async findSongsDepartment() {
+    return prisma.department.findFirst({
+      where: { hasSongs: true },
+      select: { id: true, name: true },
+    });
   },
 
   async create(data) {

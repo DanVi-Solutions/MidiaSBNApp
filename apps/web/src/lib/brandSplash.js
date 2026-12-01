@@ -12,6 +12,7 @@ const PRIVATE_ROUTE_PREFIXES = [
   "/schedule",
   "/agenda",
   "/demands",
+  "/songs",
   "/participants",
   "/ministries",
   "/recurring-events",

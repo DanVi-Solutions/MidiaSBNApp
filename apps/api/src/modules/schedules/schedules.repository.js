@@ -23,6 +23,26 @@ const ownAssignmentSelect = {
   },
 };
 
+const songSelect = {
+  id: true,
+  scheduleId: true,
+  position: true,
+  title: true,
+  artist: true,
+  album: true,
+  coverUrl: true,
+  deezerTrackId: true,
+  deezerLink: true,
+  durationSeconds: true,
+  musicalKey: true,
+  notes: true,
+  lyrics: true,
+  lyricsSource: true,
+  createdAt: true,
+  updatedAt: true,
+  addedBy: { select: { id: true, name: true, role: true } },
+};
+
 const scheduleSummarySelect = {
   id: true,
   name: true,
@@ -34,22 +54,33 @@ const scheduleSummarySelect = {
   recurringEventId: true,
   agendaEventId: true,
   agendaSlot: true,
-  department: { select: { id: true, name: true } },
-  _count: { select: { credentials: true } },
+  department: { select: { id: true, name: true, hasSongs: true } },
+  _count: { select: { credentials: true, songs: true } },
 };
 
 const scheduleDetailSelect = {
   ...scheduleSummarySelect,
   credentials: { select: assignmentSelect, orderBy: { credential: { name: "asc" } } },
+  songs: { select: songSelect, orderBy: [{ position: "asc" }, { createdAt: "asc" }] },
 };
+
+function formatScheduleSong(song) {
+  const { addedBy, ...rest } = song;
+  return {
+    ...rest,
+    addedBy: addedBy && addedBy.role !== "DEVELOPER" ? { id: addedBy.id, name: addedBy.name } : null,
+  };
+}
 
 function toSchedule(row) {
   if (!row) return null;
-  const { _count, credentials, ...schedule } = row;
+  const { _count, credentials, songs, ...schedule } = row;
   return {
     ...schedule,
     assignedCount: _count.credentials,
+    songsCount: _count.songs ?? 0,
     ...(credentials && { assignments: credentials }),
+    ...(songs && { songs: songs.map(formatScheduleSong) }),
   };
 }
 
@@ -109,6 +140,7 @@ export const schedulesRepository = {
     return rows.map(({ _count, credentials, ...schedule }) => ({
       ...schedule,
       assignedCount: _count.credentials,
+      songsCount: _count.songs ?? 0,
       signedUp: credentials.length > 0,
     }));
   },

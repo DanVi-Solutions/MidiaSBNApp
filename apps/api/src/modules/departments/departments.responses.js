@@ -5,6 +5,7 @@ export const department = z.object({
   name: z.string().meta({ example: "Mídia" }),
   description: z.string().nullable(),
   hasDemands: z.boolean(),
+  hasSongs: z.boolean(),
   membersCount: z.number().int().meta({
     description: "Quantidade de pessoas no ministério (sem contar transferências ainda não aprovadas).",
   }),

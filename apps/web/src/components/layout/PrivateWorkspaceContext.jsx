@@ -42,6 +42,8 @@ export const PrivateWorkspaceContext = createContext({
   notifySchedulesChanged: () => {},
   demandsVersion: 0,
   notifyDemandsChanged: () => {},
+  songsVersion: 0,
+  notifySongsChanged: () => {},
   syncVersion: 0,
   syncWorkspaceData: async () => {},
   broadcastWorkspaceSync: () => {},
