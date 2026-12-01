@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { BrandSplash } from "@/components/splash/BrandSplash";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { SPLASH_INIT_SCRIPT } from "@/lib/brandSplash";
+import { SITE_URL } from "@/lib/siteUrl";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,12 +16,31 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Servus",
     template: "%s | Servus",
   },
   description: "Escalas, agenda e ministérios da igreja em um só lugar.",
   applicationName: "Servus",
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    url: "./",
+    siteName: "Servus",
+    images: [
+      {
+        url: "/icons/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "Servus",
+        type: "image/png",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+  },
   appleWebApp: {
     capable: true,
     title: "Servus",

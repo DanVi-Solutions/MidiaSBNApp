@@ -106,6 +106,7 @@
 .deezerLinkBtn:focus-visible,
 .inlineActionLink:focus-visible,
 .inlineActionBtn:focus-visible,
+.inlineLink:focus-visible,
 .confirmCloseBtn:focus-visible,
 .confirmCancelBtn:focus-visible,
 .confirmDangerBtn:focus-visible {
@@ -257,6 +258,13 @@
   color: var(--ink-secondary);
   max-width: 48ch;
   line-height: 1.5;
+}
+
+.inlineLink {
+  font-weight: 650;
+  color: var(--ink-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .setlistsStack {

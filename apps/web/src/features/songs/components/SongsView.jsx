@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { usePrivateWorkspace } from "@/components/layout/PrivateWorkspaceContext";
 import { useToast } from "@/components/ui/ToastProvider";
 import {
@@ -22,6 +23,7 @@ import {
   getSongPreviewUrl,
   listUpcomingWorshipSongs,
 } from "@/features/songs/services/songsService";
+import { isAdmin } from "@/lib/roles";
 import { SongCoverArt, formatSongDuration } from "./SongCoverArt";
 import styles from "./SongsView.module.css";
 
@@ -35,6 +37,7 @@ function normalizeText(value) {
 
 export function SongsView() {
   const {
+    currentUser,
     departments,
     openWorkspaceDrawer,
     songsVersion,
@@ -42,6 +45,7 @@ export function SongsView() {
     syncVersion,
   } = usePrivateWorkspace();
   const toast = useToast();
+  const userIsAdmin = isAdmin(currentUser);
 
   const searchInputId = useId();
   const fetchSeqRef = useRef(0);
@@ -259,11 +263,21 @@ export function SongsView() {
             <MusicIcon />
           </span>
           <h2 className={styles.emptyTitle}>
-            Gerenciamento de músicas não habilitado
+            Nenhum ministério gerencia músicas ainda
           </h2>
           <p className={styles.emptyHint}>
-            Nenhum ministério foi configurado para gerenciar as músicas dos
-            cultos no momento.
+            {userIsAdmin ? (
+              <>
+                Ative a opção <strong>Gerenciar músicas dos cultos</strong> ao
+                criar ou editar um ministério em{" "}
+                <Link href="/ministries" className={styles.inlineLink}>
+                  Ministérios
+                </Link>
+                .
+              </>
+            ) : (
+              "Nenhum ministério foi configurado para gerenciar as músicas dos cultos no momento."
+            )}
           </p>
         </section>
       ) : !activeSchedule ? (
