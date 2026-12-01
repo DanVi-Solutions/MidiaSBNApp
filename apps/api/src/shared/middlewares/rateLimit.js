@@ -18,4 +18,9 @@ export const loginRateLimit = createLimiter(10, "Muitas tentativas de login. Ten
 
 export const publicReadRateLimit = createLimiter(300, "Muitas requisições. Tente novamente em alguns minutos.");
 
+export const musicCatalogRateLimit = createLimiter(
+  120,
+  "Muitas consultas ao catálogo de músicas. Tente novamente em alguns minutos.",
+);
+
 export const tooManyAttemptsResponse = { description: "Muitas tentativas; aguarde alguns minutos" };

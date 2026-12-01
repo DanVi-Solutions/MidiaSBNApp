@@ -15,6 +15,38 @@ const songArtist = z
 
 const optionalShortText = (max) => z.string().trim().max(max).nullable().optional();
 
+function isValidHttpsUrl(value, allowedHosts = null) {
+  if (!value) return true;
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "https:") return false;
+  if (parsed.username || parsed.password) return false;
+  if (allowedHosts) {
+    const host = parsed.hostname.toLowerCase();
+    return allowedHosts.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
+  }
+  return true;
+}
+
+const optionalHttpsUrl = (message, allowedHosts = null) =>
+  z
+    .string()
+    .trim()
+    .max(500)
+    .refine((value) => isValidHttpsUrl(value, allowedHosts), message)
+    .nullable()
+    .optional();
+
+const coverUrlField = optionalHttpsUrl("URL da capa deve usar protocolo https://");
+const deezerLinkField = optionalHttpsUrl("Link do Deezer deve ser uma URL https:// válida do Deezer", [
+  "deezer.com",
+  "deezer.page.link",
+]);
+
 const lyricsText = z.string().max(30000, "Letra muito longa").nullable().optional();
 
 export const scheduleIdParams = z.object({
@@ -50,9 +82,9 @@ export const createSongItemBody = z.object({
   title: songTitle,
   artist: songArtist,
   album: optionalShortText(160),
-  coverUrl: optionalShortText(500),
+  coverUrl: coverUrlField,
   deezerTrackId: optionalShortText(40),
-  deezerLink: optionalShortText(500),
+  deezerLink: deezerLinkField,
   durationSeconds: z.number().int().positive().max(36000).nullable().optional(),
   musicalKey: optionalShortText(20),
   notes: optionalShortText(255),
@@ -65,9 +97,9 @@ export const updateSongItemBody = z
     title: songTitle.optional(),
     artist: songArtist.optional(),
     album: optionalShortText(160),
-    coverUrl: optionalShortText(500),
+    coverUrl: coverUrlField,
     deezerTrackId: optionalShortText(40),
-    deezerLink: optionalShortText(500),
+    deezerLink: deezerLinkField,
     durationSeconds: z.number().int().positive().max(36000).nullable().optional(),
     musicalKey: optionalShortText(20),
     notes: optionalShortText(255),

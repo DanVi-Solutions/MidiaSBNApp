@@ -11,7 +11,11 @@ export function SongCoverArt({
   className = "",
 }) {
   const [failedUrl, setFailedUrl] = useState("");
-  const showImage = Boolean(coverUrl) && failedUrl !== coverUrl;
+  const safeCoverUrl =
+    typeof coverUrl === "string" && /^https:\/\//i.test(coverUrl.trim())
+      ? coverUrl.trim()
+      : "";
+  const showImage = Boolean(safeCoverUrl) && failedUrl !== safeCoverUrl;
   const sizeClass =
     size === "lg"
       ? styles.coverLg
@@ -33,12 +37,12 @@ export function SongCoverArt({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={coverUrl}
+      src={safeCoverUrl}
       alt={alt}
       loading="lazy"
       referrerPolicy="no-referrer"
       className={`${styles.coverImage} ${sizeClass} ${className}`.trim()}
-      onError={() => setFailedUrl(coverUrl)}
+      onError={() => setFailedUrl(safeCoverUrl)}
     />
   );
 }

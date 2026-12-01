@@ -1,5 +1,6 @@
 import { createDocumentedRouter } from "../../shared/docs/documentedRouter.js";
 import { markdown } from "../../shared/docs/markdown.js";
+import { musicCatalogRateLimit, tooManyAttemptsResponse } from "../../shared/middlewares/rateLimit.js";
 import { createSongsController } from "./songs.controller.js";
 import * as res from "./songs.responses.js";
 import {
@@ -43,8 +44,9 @@ r.get(
   "/catalog/search",
   {
     summary: "Buscar músicas no catálogo Deezer para uma escala",
+    before: [musicCatalogRateLimit],
     query: catalogSearchQuery,
-    responses: { 200: res.catalogTrackList },
+    responses: { 200: res.catalogTrackList, 429: tooManyAttemptsResponse },
   },
   controller.searchCatalog,
 );
@@ -53,8 +55,9 @@ r.get(
   "/catalog/lyrics",
   {
     summary: "Buscar letra da música (LRCLIB) para uma escala",
+    before: [musicCatalogRateLimit],
     query: lyricsLookupQuery,
-    responses: { 200: res.lyricsLookupResult },
+    responses: { 200: res.lyricsLookupResult, 429: tooManyAttemptsResponse },
   },
   controller.lookupLyrics,
 );
@@ -63,8 +66,9 @@ r.get(
   "/catalog/preview/:deezerTrackId",
   {
     summary: "Obter prévia de áudio de 30s da música no Deezer",
+    before: [musicCatalogRateLimit],
     params: deezerTrackParams,
-    responses: { 200: res.trackPreviewResult },
+    responses: { 200: res.trackPreviewResult, 429: tooManyAttemptsResponse },
   },
   controller.getTrackPreview,
 );

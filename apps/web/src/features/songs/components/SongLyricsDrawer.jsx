@@ -210,17 +210,18 @@ export function SongLyricsDrawer({
           <span className={styles.fieldLabel}>Letra completa</span>
 
           <div className={styles.lyricsToolbarActions}>
-            {song.deezerLink && (
-              <a
-                href={song.deezerLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.deezerLinkBtn}
-              >
-                <span>Ouvir no Deezer</span>
-                <ExternalLinkIcon />
-              </a>
-            )}
+            {typeof song.deezerLink === "string" &&
+              /^https:\/\//i.test(song.deezerLink.trim()) && (
+                <a
+                  href={song.deezerLink.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.deezerLinkBtn}
+                >
+                  <span>Ouvir no Deezer</span>
+                  <ExternalLinkIcon />
+                </a>
+              )}
             {hasLyrics && (
               <button
                 type="button"

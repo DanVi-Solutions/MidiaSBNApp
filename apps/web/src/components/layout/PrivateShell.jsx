@@ -953,7 +953,7 @@ export function PrivateShell({ children }) {
           );
         }
         if (item.href === "/songs") {
-          return hasMusicDepartment;
+          return isAdmin(currentUser) || hasMusicDepartment;
         }
         if (item.href === "/participants") {
           return canListCredentials(currentUser);

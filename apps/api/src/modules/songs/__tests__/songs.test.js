@@ -10,6 +10,7 @@ const { createDepartmentsService } = require("../../departments/departments.serv
 const { createMusicCatalogClient, cleanTrackTitle, stripLrcTimestamps } = require("../songs.external.js");
 const { toUpcomingWorshipSchedule } = require("../songs.repository.js");
 const { createSongsService } = require("../songs.service.js");
+const { createSongItemBody, updateSongItemBody } = require("../songs.validation.js");
 
 const makeActor = (role, id, departmentIds = []) => ({
   id,
@@ -521,5 +522,60 @@ describe("musicCatalogClient (Deezer + LRCLIB)", () => {
     });
     expect(await client.getTrackPreview("99999")).toEqual({ previewUrl: null });
     expect(await client.getTrackPreview("not-a-number")).toEqual({ previewUrl: null });
+  });
+
+  test("validates coverUrl and deezerLink as strict https:// URLs on create and update", () => {
+    const validBase = {
+      title: "Bondade de Deus",
+      artist: "Isaías Saad",
+    };
+
+    expect(
+      createSongItemBody.safeParse({
+        ...validBase,
+        coverUrl: "https://cdn-images.dzcdn.net/images/cover/abc/250x250-000000-80-0-0.jpg",
+        deezerLink: "https://www.deezer.com/track/98765",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      createSongItemBody.safeParse({
+        ...validBase,
+        coverUrl: null,
+        deezerLink: "https://deezer.page.link/abc",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      createSongItemBody.safeParse({
+        ...validBase,
+        coverUrl: "",
+        deezerLink: undefined,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      updateSongItemBody.safeParse({
+        coverUrl: "https://cdn.deezer.com/cover.jpg",
+        deezerLink: "https://deezer.com/track/123",
+      }).success,
+    ).toBe(true);
+
+    const invalidCases = [
+      { coverUrl: "javascript:alert(1)" },
+      { deezerLink: "javascript:alert(1)" },
+      { coverUrl: "http://cdn-images.dzcdn.net/cover.jpg" },
+      { deezerLink: "http://www.deezer.com/track/98765" },
+      { coverUrl: "data:image/png;base64,abc" },
+      { deezerLink: "data:text/html,<script>alert(1)</script>" },
+      { deezerLink: "https://evil.example.com/track/1" },
+      { deezerLink: "https://user:pass@www.deezer.com/track/1" },
+      { coverUrl: "https://user:pass@cdn-images.dzcdn.net/cover.jpg" },
+    ];
+
+    for (const invalidFields of invalidCases) {
+      expect(createSongItemBody.safeParse({ ...validBase, ...invalidFields }).success).toBe(false);
+      expect(updateSongItemBody.safeParse(invalidFields).success).toBe(false);
+    }
   });
 });
