@@ -941,6 +941,8 @@
 }
 
 .titleRow {
+  --hint-bg: #0f57c4;
+
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -987,8 +989,8 @@
   max-width: 300px;
   padding: 0.7rem 0.85rem;
   border-radius: 12px;
-  background-color: var(--btn-primary-bg);
-  color: var(--btn-primary-ink);
+  background-color: var(--hint-bg);
+  color: #ffffff;
   font-size: 0.8rem;
   line-height: 1.45;
   box-shadow: var(--shadow-popover);
@@ -1024,25 +1026,49 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .publicHint {
-    animation: none;
-  }
-}
-
 @media (max-width: 639px) {
+  .titleRow {
+    position: relative;
+  }
+
+  .publicLinkWrap {
+    position: static;
+  }
+
+  .publicLink {
+    position: relative;
+  }
+
   .publicHint {
     inset-block-start: calc(100% + 10px);
-    inset-inline-start: auto;
-    inset-inline-end: -8px;
-    max-width: min(280px, calc(100vw - 2rem));
+    inset-inline: 0;
+    width: auto;
+    max-width: 340px;
     transform: none;
   }
 
   .publicHint::before {
-    inset-block-start: -6px;
-    inset-inline-start: auto;
-    inset-inline-end: 20px;
+    content: none;
+  }
+
+  .publicLinkWrap:has(.publicHint) .publicLink::after {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(100% + 5px);
+    inset-inline-start: calc(50% - 6px);
+    z-index: 30;
+    width: 12px;
+    height: 12px;
+    background-color: var(--hint-bg);
     transform: rotate(45deg);
+    pointer-events: none;
+    animation: publicHintLife 9s ease forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .publicHint,
+  .publicLinkWrap:has(.publicHint) .publicLink::after {
+    animation: none;
   }
 }
