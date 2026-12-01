@@ -308,8 +308,7 @@ export function AvailabilityView() {
       !isAvailabilityRestricted && !isLoading && !loadError && hasUnsavedChanges
         ? {
             title: "Alterações não salvas.",
-            description:
-              'Suas alterações de disponibilidade ainda não foram salvas. Clique em "Salvar alterações" para aplicar.',
+            description: 'Clique em "Salvar alterações" para aplicar.',
           }
         : null
     );
@@ -780,12 +779,6 @@ export function AvailabilityView() {
                   Selecione um ou mais períodos para cada dia.
                 </p>
               </div>
-
-              {hasUnsavedWeeklyChanges && (
-                <span className={styles.unsavedBadge}>
-                  Alterações não salvas
-                </span>
-              )}
             </div>
 
             <div
@@ -894,12 +887,6 @@ export function AvailabilityView() {
                   horário para que não perca o seu culto.
                 </p>
               </div>
-
-              {worshipService !== savedWorshipService && (
-                <span className={styles.unsavedBadge}>
-                  Alterações não salvas
-                </span>
-              )}
             </div>
 
             <div

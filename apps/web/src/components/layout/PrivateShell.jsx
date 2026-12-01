@@ -1503,7 +1503,11 @@ export function PrivateShell({ children }) {
           </div>
         </dialog>
 
-        <div className={styles.mainColumn}>
+        <div
+          className={`${styles.mainColumn} ${
+            unsavedChangesNotice ? styles.mainColumnWithUnsavedNotice : ""
+          }`}
+        >
           <header className={styles.topbar}>
             <div className={styles.topbarLeft}>
               <button
@@ -1650,7 +1654,7 @@ export function PrivateShell({ children }) {
                     {unsavedChangesNotice.title || "Alterações não salvas."}
                   </strong>{" "}
                   {unsavedChangesNotice.description ||
-                    'Clique em "Salvar alterações" para aplicar suas mudanças.'}
+                    'Clique em "Salvar alterações" para aplicar.'}
                 </p>
               </div>
             </div>

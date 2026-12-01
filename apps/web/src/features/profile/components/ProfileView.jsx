@@ -19,7 +19,12 @@ import {
   TrashIcon,
   UserIcon,
 } from "@/components/ui/icons";
-import { THEME_PREFERENCE, useTheme } from "@/lib/theme";
+import {
+  clearThemePreview,
+  previewThemePreference,
+  THEME_PREFERENCE,
+  useTheme,
+} from "@/lib/theme";
 import {
   checkUsernameAvailabilityRequest,
   deleteAccountRequest,
@@ -135,13 +140,22 @@ export function ProfileView() {
       hasUnsavedChanges
         ? {
             title: "Alterações não salvas.",
-            description:
-              'Suas alterações no perfil ainda não foram salvas. Clique em "Salvar alterações" para aplicar.',
+            description: 'Clique em "Salvar alterações" para aplicar.',
           }
         : null
     );
     return () => setUnsavedChangesNotice(null);
   }, [hasUnsavedChanges, setUnsavedChangesNotice]);
+
+  useEffect(() => {
+    if (themePreferenceDraft !== null) {
+      previewThemePreference(themePreferenceDraft);
+    } else {
+      clearThemePreview();
+    }
+  }, [themePreferenceDraft]);
+
+  useEffect(() => () => clearThemePreview(), []);
 
   const [fullNameError, setFullNameError] = useState("");
   const [usernameError, setUsernameError] = useState("");

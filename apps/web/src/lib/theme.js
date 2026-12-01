@@ -92,6 +92,19 @@ export function setThemePreference(nextPreference) {
   return preference;
 }
 
+export function previewThemePreference(nextPreference) {
+  const preference = normalizePreference(nextPreference);
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.theme = resolveTheme(preference);
+  }
+  listeners.forEach((listener) => listener());
+  return preference;
+}
+
+export function clearThemePreview() {
+  applyStoredPreference();
+}
+
 export function useTheme() {
   const preference = useSyncExternalStore(subscribe, getStoredPreference, () => DEFAULT_THEME_PREFERENCE);
   const theme = useSyncExternalStore(subscribe, getAppliedTheme, () => "light");

@@ -929,15 +929,33 @@
 }
 
 .unsavedNotice {
-  position: sticky;
-  top: var(--topbar-height);
-  z-index: 25;
+  position: fixed;
+  inset-block-start: var(--topbar-height);
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  z-index: 35;
   border-block-end: 1px solid var(--status-amber-border);
   background-color: var(--surface-workspace);
   background-image: linear-gradient(
     var(--status-amber-bg),
     var(--status-amber-bg)
   );
+}
+
+@media (min-width: 960px) {
+  .unsavedNotice {
+    inset-inline-start: var(--sidebar-collapsed-width);
+  }
+}
+
+.mainColumnWithUnsavedNotice {
+  padding-block-start: calc(var(--topbar-height) + 3.4rem);
+}
+
+@media (min-width: 640px) {
+  .mainColumnWithUnsavedNotice {
+    padding-block-start: calc(var(--topbar-height) + 2.75rem);
+  }
 }
 
 .maintenanceNoticeInner {
