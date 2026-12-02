@@ -85,6 +85,7 @@ import {
   resolveRoleCode,
   ROLES,
 } from "@/lib/roles";
+import { ScheduleSkeleton } from "./ScheduleSkeleton";
 import styles from "./MonthlyScheduleView.module.css";
 
 function setupClosedByFallback(dialog, onDismiss) {
@@ -2183,9 +2184,7 @@ export function MonthlyScheduleView() {
         aria-label="Lista de eventos do mês"
       >
         {isLoadingSchedules ? (
-          <div className={styles.emptyState} role="status">
-            <p className={styles.emptyTitle}>Carregando escalas...</p>
-          </div>
+          <ScheduleSkeleton />
         ) : schedulesLoadError ? (
           <div className={styles.emptyState} role="alert">
             <p className={styles.emptyTitle}>{schedulesLoadError}</p>

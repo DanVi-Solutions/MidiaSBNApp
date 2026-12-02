@@ -19,6 +19,8 @@
   --surface-chip: #f2f0ec;
   --surface-chip-alt: #f0eeea;
   --surface-chip-muted: #ebe8e4;
+  --skeleton-base: #e9e5df;
+  --skeleton-shine: rgba(255, 255, 255, 0.7);
   --surface-hover: #f3f1ee;
   --surface-hover-warm: #f3f0eb;
   --surface-hover-alpha: rgba(26, 26, 31, 0.06);
@@ -218,6 +220,8 @@
   --surface-chip: #262630;
   --surface-chip-alt: #292934;
   --surface-chip-muted: #272732;
+  --skeleton-base: #24242d;
+  --skeleton-shine: rgba(255, 255, 255, 0.07);
   --surface-hover: #282832;
   --surface-hover-warm: #282832;
   --surface-hover-alpha: rgba(244, 241, 236, 0.07);

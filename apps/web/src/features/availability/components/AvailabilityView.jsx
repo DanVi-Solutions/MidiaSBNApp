@@ -44,6 +44,7 @@ import {
 import { getTodayIsoInZone } from "@/features/schedules/utils/scheduleDates";
 import { isAtLeast, ROLES } from "@/lib/roles";
 import { WORSHIP_SERVICE_OPTIONS } from "@/lib/worshipServices";
+import { AvailabilitySkeleton } from "./AvailabilitySkeleton";
 import styles from "./AvailabilityView.module.css";
 
 function updateDaySlots(currentSlots, slotId, checked) {
@@ -744,11 +745,7 @@ export function AvailabilityView() {
       </div>
 
       {isLoading ? (
-        <div className={styles.loadingCard} role="status">
-          <p className={styles.loadingTitle}>
-            Carregando sua disponibilidade e exceções...
-          </p>
-        </div>
+        <AvailabilitySkeleton />
       ) : loadError ? (
         <div className={styles.errorCard} role="alert">
           <AlertCircleIcon className={styles.errorIcon} />

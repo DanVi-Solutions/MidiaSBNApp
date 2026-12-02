@@ -3452,3 +3452,14 @@
     display: none;
   }
 }
+
+.skeletonDate {
+  flex-direction: row;
+  align-items: center;
+}
+
+@media (min-width: 640px) {
+  .skeletonDate {
+    flex-direction: column;
+  }
+}

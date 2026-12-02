@@ -25,6 +25,7 @@ import {
   canPromoteRecurringEvent,
   canSeeRecurringEvents,
 } from "@/lib/roles";
+import { RecurringEventsSkeleton } from "./RecurringEventsSkeleton";
 import styles from "./RecurringEventsView.module.css";
 
 function setupClosedByFallback(dialog, onDismiss) {
@@ -313,9 +314,7 @@ export function RecurringEventsView() {
       </div>
 
       {isLoadingRecurringEvents && recurringEvents.length === 0 ? (
-        <div className={styles.emptyState} role="status">
-          <p className={styles.emptyTitle}>Carregando cultos modelos...</p>
-        </div>
+        <RecurringEventsSkeleton />
       ) : recurringEventsError && recurringEvents.length === 0 ? (
         <div className={styles.restrictedCard} role="alert">
           <p className={styles.restrictedTitle}>{recurringEventsError}</p>

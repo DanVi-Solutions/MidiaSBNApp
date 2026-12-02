@@ -774,3 +774,10 @@
     min-height: 48px;
   }
 }
+
+.skeletonBars {
+  align-items: flex-end;
+  justify-content: center;
+  flex-wrap: nowrap;
+  height: 160px;
+}

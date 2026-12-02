@@ -51,6 +51,7 @@ import {
   normalizeSearch,
   shortMonthLabelOf,
 } from "@/features/agenda/utils/agendaDates";
+import { AgendaSkeleton } from "./AgendaSkeleton";
 import styles from "./AgendaView.module.css";
 
 const ALL_MONTHS = "all";
@@ -624,9 +625,7 @@ export function AgendaView() {
       </header>
 
       {isLoading && !agendaWindow ? (
-        <div className={styles.emptyState} role="status">
-          <p className={styles.emptyTitle}>Carregando a agenda...</p>
-        </div>
+        <AgendaSkeleton />
       ) : loadError && !agendaWindow ? (
         <div className={styles.restrictedCard} role="alert">
           <p className={styles.restrictedTitle}>{loadError}</p>

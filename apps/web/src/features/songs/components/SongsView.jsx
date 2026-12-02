@@ -25,6 +25,7 @@ import {
 } from "@/features/songs/services/songsService";
 import { isAdmin } from "@/lib/roles";
 import { SongCoverArt, formatSongDuration } from "./SongCoverArt";
+import { SongsSkeleton } from "./SongsSkeleton";
 import styles from "./SongsView.module.css";
 
 function normalizeText(value) {
@@ -252,11 +253,7 @@ export function SongsView() {
       )}
 
       {isLoading && upcomingSchedules.length === 0 ? (
-        <div className={styles.emptyStateCard} role="status">
-          <p className={styles.emptyTitle}>
-            Carregando músicas do próximo culto...
-          </p>
-        </div>
+        <SongsSkeleton />
       ) : !hasConfiguredMusicDepartment ? (
         <section className={styles.emptyStateCard} aria-label="Sem ministério">
           <span className={styles.emptyIconBadge} aria-hidden="true">

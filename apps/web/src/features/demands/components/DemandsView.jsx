@@ -50,6 +50,7 @@ import {
   resolveRoleCode,
   ROLES,
 } from "@/lib/roles";
+import { DemandsSkeleton } from "./DemandsSkeleton";
 import styles from "./DemandsView.module.css";
 
 function setupClosedByFallback(dialog, onDismiss) {
@@ -702,9 +703,7 @@ export function DemandsView() {
       )}
 
       {isLoading ? (
-        <div className={styles.emptyStateCard}>
-          <p className={styles.emptyHint}>Carregando demandas...</p>
-        </div>
+        <DemandsSkeleton />
       ) : userIsAdmin && demandDepartments.length === 0 ? (
         <div className={styles.emptyStateCard}>
           <span className={styles.emptyIconBadge} aria-hidden="true">

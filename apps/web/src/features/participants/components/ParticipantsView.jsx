@@ -44,6 +44,7 @@ import {
   ROLES,
   STATUS_META,
 } from "@/lib/roles";
+import { ParticipantsSkeleton } from "./ParticipantsSkeleton";
 import styles from "./ParticipantsView.module.css";
 
 function setupClosedByFallback(dialog, onDismiss) {
@@ -657,9 +658,7 @@ export function ParticipantsView() {
       </search>
 
       {isLoadingParticipants && visibleParticipants.length === 0 ? (
-        <div className={styles.emptyCard} role="status">
-          <p className={styles.emptyTitle}>Carregando participantes...</p>
-        </div>
+        <ParticipantsSkeleton />
       ) : participantsError && visibleParticipants.length === 0 ? (
         <div className={styles.emptyCard}>
           <p className={styles.emptyTitle}>{participantsError}</p>

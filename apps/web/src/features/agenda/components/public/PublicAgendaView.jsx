@@ -34,6 +34,7 @@ import {
   WEEKDAY_FULL_PT,
   getWeekdayIndex,
 } from "@/features/schedules/utils/scheduleDates";
+import { PublicAgendaSkeleton } from "./PublicAgendaSkeleton";
 import styles from "./PublicAgendaView.module.css";
 
 const ALL_MONTHS = "all";
@@ -331,25 +332,18 @@ export function PublicAgendaView() {
           </div>
         </div>
 
-        {!agenda ? (
-          <div
-            className={styles.statePanel}
-            role={loadError ? "alert" : "status"}
-          >
-            {loadError ? (
-              <>
-                <p>{loadError}</p>
-                <button
-                  type="button"
-                  className={styles.retryButton}
-                  onClick={loadAgenda}
-                >
-                  Tentar de novo
-                </button>
-              </>
-            ) : (
-              <p>Carregando a agenda…</p>
-            )}
+        {!agenda && !loadError ? (
+          <PublicAgendaSkeleton />
+        ) : !agenda ? (
+          <div className={styles.statePanel} role="alert">
+            <p>{loadError}</p>
+            <button
+              type="button"
+              className={styles.retryButton}
+              onClick={loadAgenda}
+            >
+              Tentar de novo
+            </button>
           </div>
         ) : view === VIEW_CALENDAR ? (
           <div className={styles.calendarLayout}>

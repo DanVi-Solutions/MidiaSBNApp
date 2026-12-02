@@ -1778,3 +1778,7 @@
     min-height: 38px;
   }
 }
+
+.skeletonBody {
+  padding: 1.25rem 1.35rem 1.4rem;
+}

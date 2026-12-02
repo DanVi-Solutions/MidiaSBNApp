@@ -27,6 +27,8 @@ import {
   resolveRoleCode,
   ROLES,
 } from "@/lib/roles";
+import { ReportsListSkeleton, ReportsSkeleton } from "./ReportsSkeleton";
+import { Skeleton } from "@/components/ui/Skeleton";
 import styles from "./ReportsView.module.css";
 
 export function ReportsView() {
@@ -520,7 +522,11 @@ export function ReportsView() {
             <span className={styles.filterEyebrow}>VISUALIZAÇÃO ATUAL</span>
             <span className={styles.filterCurrentLabel}>
               {report?.viewLabel ||
-                (isVolunteer ? currentUser.name : "Carregando...")}
+                (isVolunteer ? (
+                  currentUser.name
+                ) : (
+                  <Skeleton inline width={110} height={13} />
+                ))}
             </span>
           </div>
         </div>
@@ -676,9 +682,7 @@ export function ReportsView() {
       </section>
 
       {isLoading ? (
-        <div className={styles.stateBox} role="status">
-          <p className={styles.stateTitle}>Carregando indicadores...</p>
-        </div>
+        <ReportsSkeleton />
       ) : loadError ? (
         <div className={styles.stateBox} role="alert">
           <p className={styles.stateTitle}>{loadError}</p>
@@ -691,11 +695,14 @@ export function ReportsView() {
           </button>
         </div>
       ) : isLoadingMemberExtras ? (
-        <div className={styles.stateBox} role="status">
-          <p className={styles.stateTitle}>
-            Carregando indicadores do participante...
-          </p>
-        </div>
+        <section className={styles.panelCard} role="status" aria-busy="true">
+          <span className="visually-hidden">
+            Carregando indicadores do participante
+          </span>
+          <div aria-hidden="true">
+            <ReportsListSkeleton />
+          </div>
+        </section>
       ) : selectedMemberExtras?.error ? (
         <div className={styles.stateBox} role="alert">
           <p className={styles.stateTitle}>{selectedMemberExtras.error}</p>
