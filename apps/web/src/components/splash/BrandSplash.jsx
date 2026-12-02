@@ -185,8 +185,10 @@ export function BrandSplash() {
         ribbonClassName={styles.backdropRibbon}
       />
       <ServusLogoMotion />
-      <span className={styles.loader} />
-      <p className={styles.statusMessage}>Carregando credencial...</p>
+      <div className={styles.progress}>
+        <span className={styles.loader} />
+        <p className={styles.statusMessage}>Carregando credencial...</p>
+      </div>
       <div className={styles.wave} />
     </div>
   );
