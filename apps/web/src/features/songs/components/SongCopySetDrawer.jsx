@@ -84,14 +84,24 @@ export function SongCopySetDrawer({
     [sourceSchedule]
   );
 
+  const availableTargets = useMemo(() => {
+    const sourceId = sourceSchedule?.id;
+    const seen = new Set();
+    return (Array.isArray(targetSchedules) ? targetSchedules : []).filter((item) => {
+      if (!item?.id || item.id === sourceId || seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+  }, [sourceSchedule?.id, targetSchedules]);
+
   const selectedHasExistingSongs = useMemo(
     () =>
-      targetSchedules.some(
+      availableTargets.some(
         (item) =>
           selectedTargetIds.includes(item.id) &&
           (item.songsCount ?? item.songs?.length ?? 0) > 0
       ),
-    [selectedTargetIds, targetSchedules]
+    [availableTargets, selectedTargetIds]
   );
 
   const toggleTarget = (id) => {
@@ -105,7 +115,11 @@ export function SongCopySetDrawer({
     event.preventDefault();
     if (isSaving || !sourceSchedule) return;
 
-    if (selectedTargetIds.length === 0) {
+    const validTargetIds = selectedTargetIds.filter(
+      (id) => id && id !== sourceSchedule.id
+    );
+
+    if (validTargetIds.length === 0) {
       setFormError("Selecione ao menos uma escala de destino para colar o set.");
       return;
     }
@@ -115,7 +129,7 @@ export function SongCopySetDrawer({
 
     let successCount = 0;
     let firstError = "";
-    for (const targetId of selectedTargetIds) {
+    for (const targetId of validTargetIds) {
       const res = await copySongSetToSchedule(targetId, {
         sourceScheduleId: sourceSchedule.id,
         mode: copyMode,
@@ -225,14 +239,14 @@ export function SongCopySetDrawer({
               Escolha onde colar este set
             </legend>
 
-            {targetSchedules.length === 0 ? (
+            {availableTargets.length === 0 ? (
               <p className={styles.copyEmptyNote}>
                 Não há outras escalas disponíveis onde você possa gerenciar
                 músicas neste momento.
               </p>
             ) : (
               <div className={styles.copyTargetsList}>
-                {targetSchedules.map((target) => {
+                {availableTargets.map((target) => {
                   const isSelected = selectedTargetIds.includes(target.id);
                   const existingCount =
                     target.songsCount ?? target.songs?.length ?? 0;
