@@ -85,14 +85,11 @@
   outline-color: var(--ink-primary);
 }
 
-.brandCompact {
-  display: none;
-}
-
 .brandLogo {
-  width: 128px;
+  width: 140px;
   height: auto;
   display: block;
+  color: #f5f3f0;
 }
 
 .navEyebrow {
@@ -254,24 +251,15 @@
     padding-inline: 0;
   }
 
-  .desktopSidebar .brandCompact {
-    position: absolute;
-    inset-inline-start: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    display: block;
-    width: 36px;
-    height: 36px;
-    opacity: 1;
-  }
-
   .desktopSidebar .brandLogo {
     position: absolute;
-    inset-inline-start: 6px;
+    inset-inline-start: 9px;
     top: 50%;
     transform: translateY(-50%);
+  }
+
+  .desktopSidebar .brandWord {
     opacity: 0;
-    pointer-events: none;
   }
 
   .desktopSidebar .navEyebrow {
@@ -298,13 +286,8 @@
     transform: translateX(-4px);
   }
 
-  .desktopSidebar:hover .brandCompact,
-  .desktopSidebar:has(:focus-visible) .brandCompact {
-    opacity: 0;
-  }
-
-  .desktopSidebar:hover .brandLogo,
-  .desktopSidebar:has(:focus-visible) .brandLogo {
+  .desktopSidebar:hover .brandWord,
+  .desktopSidebar:has(:focus-visible) .brandWord {
     opacity: 1;
   }
 
@@ -328,8 +311,7 @@
       box-shadow 220ms ease;
   }
 
-  .desktopSidebar .brandCompact,
-  .desktopSidebar .brandLogo,
+  .desktopSidebar .brandWord,
   .desktopSidebar .navEyebrow {
     transition: opacity 180ms ease;
   }

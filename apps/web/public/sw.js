@@ -30,8 +30,8 @@ self.addEventListener("push", (event) => {
     Promise.all([
       self.registration.showNotification(title, {
         body: payload.body || "",
-        icon: "/icons/icon-192.png?v=servus",
-        badge: "/icons/badge-96.png?v=servus",
+        icon: "/icons/icon-192.png?v=blocos",
+        badge: "/icons/badge-96.png?v=blocos",
         tag: payload.id || undefined,
         data: { id: payload.id || null, url: payload.url || DEFAULT_URL },
       }),

@@ -196,7 +196,7 @@
   --backdrop-modal: rgba(19, 19, 23, 0.56);
   --backdrop-drawer: rgba(19, 19, 23, 0.45);
 
-  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-outfit), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 

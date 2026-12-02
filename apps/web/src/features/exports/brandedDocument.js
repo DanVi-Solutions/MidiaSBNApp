@@ -41,6 +41,9 @@ const COLOR = {
   amberRow: "rgba(255, 184, 77, 0.1)",
   amberTop: "#c98a1f",
   amberBottom: "#8a5a0c",
+  greenTop: "#1f8a57",
+  greenBottom: "#0f5c37",
+  alert: "#ff8f80",
   qrInk: "#05070c",
 };
 
@@ -60,6 +63,11 @@ const PILL_STYLE = {
     border: "rgba(255, 196, 102, 0.4)",
     ink: "#ffe6b8",
   },
+  done: {
+    fill: "rgba(46, 190, 120, 0.14)",
+    border: "rgba(92, 214, 150, 0.42)",
+    ink: "#b9f2d3",
+  },
   openSlot: {
     fill: "rgba(255, 184, 77, 0.06)",
     border: COLOR.amberLine,
@@ -73,12 +81,29 @@ export const PILL = Object.freeze({
   MUTED: "muted",
   OPEN: "open",
   OPEN_SLOT: "openSlot",
+  DONE: "done",
 });
+
+export const DAY_TONE = Object.freeze({ OPEN: "open", DONE: "done" });
+
+export const LEAD_TONE = Object.freeze({ ALERT: "alert", MUTED: "muted" });
+
+const DAY_GRADIENT = {
+  [DAY_TONE.OPEN]: [COLOR.amberTop, COLOR.amberBottom],
+  [DAY_TONE.DONE]: [COLOR.greenTop, COLOR.greenBottom],
+};
+
+const LEAD_COLOR = {
+  [LEAD_TONE.ALERT]: COLOR.alert,
+  [LEAD_TONE.MUTED]: COLOR.inkMuted,
+};
 
 const CARD_RADIUS = 18;
 const CARD_GAP = 12;
 const DATE_WIDTH = 104;
-const ROW = { padX: 18, padY: 9, timeWidth: 52, titleWidth: 226, gap: 14 };
+const ROW = { padX: 18, padY: 9, titleWidth: 226, gap: 14 };
+const DEFAULT_LEAD_WIDTH = 52;
+const BADGE = { height: 22, gap: 7, padX: 9 };
 const PILL_SIZE = { height: 26, padX: 12, gap: 6 };
 const TITLE_LINE = 20;
 const SUBTITLE_LINE = 17;
@@ -195,10 +220,10 @@ function drawPills(ctx, { lines }, rightX, top) {
   ctx.textBaseline = "top";
 }
 
-function layoutRow(ctx, item, hasPills) {
+function layoutRow(ctx, item, { hasPills, leadWidth }) {
   const innerWidth = CONTENT_WIDTH - DATE_WIDTH - ROW.padX * 2;
-  const afterTime = innerWidth - ROW.timeWidth - ROW.gap;
-  const titleWidth = hasPills ? ROW.titleWidth : afterTime;
+  const afterLead = innerWidth - leadWidth - ROW.gap;
+  const titleWidth = hasPills ? ROW.titleWidth : afterLead;
 
   ctx.font = fontSpec(650, 15);
   const titleLines = wrapLines(ctx, item.title, titleWidth).map((line) =>
@@ -206,13 +231,21 @@ function layoutRow(ctx, item, hasPills) {
   );
   const textHeight =
     Math.max(1, titleLines.length) * TITLE_LINE +
-    (item.subtitle ? SUBTITLE_LINE : 0);
-  const pills = layoutPills(ctx, item.pills, afterTime - titleWidth - ROW.gap);
-  const contentHeight = Math.max(MIN_ROW_CONTENT, textHeight, pills.height);
+    (item.subtitle ? SUBTITLE_LINE : 0) +
+    (item.badge ? BADGE.gap + BADGE.height : 0);
+  const pills = layoutPills(ctx, item.pills, afterLead - titleWidth - ROW.gap);
+  const leadHeight = item.lead.label ? 34 : 0;
+  const contentHeight = Math.max(
+    MIN_ROW_CONTENT,
+    textHeight,
+    pills.height,
+    leadHeight,
+  );
   return {
     item,
     titleLines,
     titleWidth,
+    leadWidth,
     pills,
     height: contentHeight + ROW.padY * 2,
   };
@@ -232,11 +265,8 @@ function drawRow(ctx, row, x, y, hasDivider) {
   }
 
   const top = y + ROW.padY;
-  const titleX = x + ROW.padX + ROW.timeWidth + ROW.gap;
-  ctx.textBaseline = "top";
-  ctx.font = fontSpec(700, 15);
-  ctx.fillStyle = item.isOpen ? COLOR.amberInk : COLOR.sky;
-  ctx.fillText(item.time, x + ROW.padX, top + ROW_TEXT_OFFSET);
+  const titleX = x + ROW.padX + row.leadWidth + ROW.gap;
+  drawLead(ctx, item, x + ROW.padX, top);
 
   ctx.font = fontSpec(650, 15);
   ctx.fillStyle = COLOR.ink;
@@ -256,15 +286,50 @@ function drawRow(ctx, row, x, y, hasDivider) {
       subtitleY - 1,
     );
   }
+  if (item.badge) {
+    const badgeTop =
+      subtitleY + (item.subtitle ? SUBTITLE_LINE : 0) + BADGE.gap - 2;
+    drawBadge(ctx, item.badge, titleX, badgeTop);
+  }
   drawPills(ctx, row.pills, x + width - ROW.padX, top);
+}
+
+function drawLead(ctx, { lead, isOpen }, x, top) {
+  const color = isOpen ? COLOR.amberInk : (LEAD_COLOR[lead.tone] ?? COLOR.sky);
+  ctx.textBaseline = "top";
+  ctx.fillStyle = color;
+  if (!lead.label) {
+    ctx.font = fontSpec(700, 15);
+    ctx.fillText(lead.value, x, top + ROW_TEXT_OFFSET);
+    return;
+  }
+  ctx.font = fontSpec(700, 10.5);
+  ctx.fillText(lead.label, x, top + 2);
+  ctx.font = fontSpec(700, 15);
+  ctx.fillText(lead.value, x, top + 16);
+}
+
+function drawBadge(ctx, { text, tone }, x, top) {
+  const style = PILL_STYLE[tone];
+  ctx.font = fontSpec(700, 11.5);
+  const width = Math.ceil(ctx.measureText(text).width + BADGE.padX * 2);
+  const radius = BADGE.height / 2;
+  fillRoundedRect(ctx, x, top, width, BADGE.height, radius, style.fill);
+  strokeRoundedRect(ctx, x, top, width, BADGE.height, radius, {
+    color: style.border,
+  });
+  ctx.fillStyle = style.ink;
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + BADGE.padX, top + BADGE.height / 2 + 0.5);
+  ctx.textBaseline = "top";
 }
 
 function drawDate(ctx, day, top, height) {
   const { day: dayNumber, month } = parseIsoDateParts(day.dateIso);
-  const isAllOpen = day.items.every((item) => item.isOpen);
+  const [from, to] = DAY_GRADIENT[day.tone] ?? [COLOR.blue, COLOR.blueDeep];
   const gradient = ctx.createLinearGradient(0, top, 0, top + height);
-  gradient.addColorStop(0, isAllOpen ? COLOR.amberTop : COLOR.blue);
-  gradient.addColorStop(1, isAllOpen ? COLOR.amberBottom : COLOR.blueDeep);
+  gradient.addColorStop(0, from);
+  gradient.addColorStop(1, to);
   ctx.fillStyle = gradient;
   ctx.fillRect(PAD_X, top, DATE_WIDTH, height);
 
@@ -287,8 +352,8 @@ function drawDate(ctx, day, top, height) {
   ctx.textBaseline = "top";
 }
 
-function renderDay(ctx, day, top, hasPills, draw) {
-  const rows = day.items.map((item) => layoutRow(ctx, item, hasPills));
+function renderDay(ctx, day, top, rowLayout, draw) {
+  const rows = day.items.map((item) => layoutRow(ctx, item, rowLayout));
   const rowsHeight = rows.reduce((sum, row) => sum + row.height, 0);
   const height = Math.max(MIN_DAY_HEIGHT, rowsHeight + DAY_PAD_Y * 2);
   const bottom = top + height;
@@ -418,15 +483,22 @@ function renderQrFooter(ctx, footer, top, draw) {
   return top + height;
 }
 
-function renderDocument(ctx, { header, legend, days, footer }, { draw }) {
-  const hasPills = days.some((day) =>
-    day.items.some((item) => item.pills.length > 0),
-  );
+function renderDocument(
+  ctx,
+  { header, legend, days, footer, leadWidth = DEFAULT_LEAD_WIDTH },
+  { draw },
+) {
+  const rowLayout = {
+    leadWidth,
+    hasPills: days.some((day) =>
+      day.items.some((item) => item.pills.length > 0),
+    ),
+  };
 
   let y = renderHeader(ctx, header, PAD_Y, draw) + 22;
   if (legend.length > 0) y = renderLegend(ctx, legend, y, draw) + 14;
   for (const day of days) {
-    y = renderDay(ctx, day, y, hasPills, draw) + CARD_GAP;
+    y = renderDay(ctx, day, y, rowLayout, draw) + CARD_GAP;
   }
   return renderQrFooter(ctx, footer, y + 6, draw) + PAD_Y;
 }

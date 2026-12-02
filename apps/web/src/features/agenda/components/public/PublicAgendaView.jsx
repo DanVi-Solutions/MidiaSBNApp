@@ -120,7 +120,7 @@ function EventRow({ event }) {
   );
 }
 
-export function PublicAgendaView({ fontClassName = "" }) {
+export function PublicAgendaView() {
   const searchInputId = useId();
   const monthFilterId = useId();
   const todayIso = useMemo(() => getTodayIsoInZone(APP_TIME_ZONE), []);
@@ -223,7 +223,7 @@ export function PublicAgendaView({ fontClassName = "" }) {
   const hasQuery = Boolean(searchQuery.trim());
 
   return (
-    <div className={`${styles.page} ${fontClassName}`}>
+    <div className={styles.page}>
       <div className={styles.aurora} aria-hidden="true">
         <span className={styles.glowBlue} />
         <span className={styles.glowSky} />
@@ -239,8 +239,8 @@ export function PublicAgendaView({ fontClassName = "" }) {
             <Image
               src="/brand/servusLogo.svg"
               alt="Servus"
-              width={1498}
-              height={481}
+              width={539}
+              height={120}
               priority
               className={styles.brandLogo}
             />

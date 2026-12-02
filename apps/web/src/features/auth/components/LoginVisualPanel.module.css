@@ -42,9 +42,9 @@
 .logoStage {
   position: relative;
   z-index: 2;
-  width: clamp(320px, 40vw, 560px);
+  width: clamp(300px, 36vw, 500px);
   max-width: 100%;
-  aspect-ratio: 1498 / 481;
+  aspect-ratio: 539 / 120;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -66,6 +66,6 @@
   }
 
   .logoStage {
-    width: clamp(245px, 70vw, 380px);
+    width: clamp(220px, 64vw, 340px);
   }
 }

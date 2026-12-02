@@ -1,4 +1,9 @@
-import { generateQrMatrix } from "@/features/schedules/utils/qrCode";
+import {
+  DAY_TONE,
+  LEAD_TONE,
+  PILL,
+  exportBrandedPng,
+} from "@/features/exports/brandedDocument";
 import {
   APP_TIME_ZONE,
   MONTH_FULL_PT,
@@ -10,54 +15,11 @@ import {
 } from "@/features/schedules/utils/scheduleDates";
 import { SITE_URL } from "@/lib/siteUrl";
 
-const LOGICAL_WIDTH = 860;
-const OUTER_PAD_X = 32;
-const OUTER_PAD_Y = 30;
-const CONTENT_WIDTH = LOGICAL_WIDTH - OUTER_PAD_X * 2;
-const SCALE = 2;
-
-const COLORS = {
-  canvasBg: "#f4f1ec",
-  cardBg: "#ffffff",
-  cardBorder: "#e4e0d8",
-  darkBg: "#1a1a1f",
-  darkSurface: "#25252d",
-  darkBorder: "#32323d",
-  accent: "#4f7cff",
-  accentSoft: "#dfe7ff",
-  inkPrimary: "#1a1a1f",
-  inkSecondary: "#5e5b56",
-  inkMuted: "#7d7973",
-  inkOnDark: "#f4f1ec",
-  inkOnDarkMuted: "#b7b3ab",
-  rowDivider: "#efece5",
-  pillBg: "#1a1a1f",
-  pillText: "#f4f1ec",
-  mutedPillBg: "#f2efe9",
-  mutedPillBorder: "#e2ddd4",
-  completedAccent: "#1f7a4c",
-  completedBadgeBg: "#e3f5ea",
-  completedBadgeBorder: "#a7dec0",
-  completedBadgeInk: "#1b6e42",
-  completedDarkChipBg: "#163325",
-  completedDarkChipBorder: "#2d6a4f",
-  completedDarkChipText: "#8ce2b5",
-  overdueInk: "#b42318",
-  qrBg: "#ffffff",
-};
-
-const FONT_STACK =
-  'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-
 const STATUS_LABELS = {
   ALL: "Todas",
   IN_PROGRESS: "Em progresso",
   COMPLETED: "Finalizadas",
 };
-
-function fontSpec(weight, sizePx) {
-  return `${weight} ${sizePx}px ${FONT_STACK}`;
-}
 
 function slugifyFilePart(value, fallback = "demandas") {
   return (
@@ -156,21 +118,19 @@ export function buildDemandsExportPayload({
       inProgressCount += 1;
     }
 
-    const isOverdue = !isCompleted && Boolean(dueDateIso) && dueDateIso < todayIso;
+    const isOverdue =
+      !isCompleted && Boolean(dueDateIso) && dueDateIso < todayIso;
 
-    const assigneeNames = (Array.isArray(demand.assignees) ? demand.assignees : [])
+    const assigneeNames = (
+      Array.isArray(demand.assignees) ? demand.assignees : []
+    )
       .filter((person) => person?.name && person.role !== "DEVELOPER")
       .map((person) => String(person.name).trim())
       .filter(Boolean);
 
     if (!daysMap.has(createdDateIso)) {
-      const parts = parseIsoDateParts(createdDateIso);
-      const dateShort = parts
-        ? `${String(parts.day).padStart(2, "0")}/${String(parts.month).padStart(2, "0")}`
-        : createdDateIso;
       daysMap.set(createdDateIso, {
         dateIso: createdDateIso,
-        dateShort,
         weekdayLabel: resolveWeekdayLabel(createdDateIso),
         items: [],
       });
@@ -189,7 +149,7 @@ export function buildDemandsExportPayload({
   }
 
   const days = [...daysMap.values()].sort((a, b) =>
-    a.dateIso.localeCompare(b.dateIso)
+    a.dateIso.localeCompare(b.dateIso),
   );
 
   for (const day of days) {
@@ -198,7 +158,7 @@ export function buildDemandsExportPayload({
         return Number(a.isCompleted) - Number(b.isCompleted);
       }
       const dueCmp = (a.dueDateIso || "9999-12-31").localeCompare(
-        b.dueDateIso || "9999-12-31"
+        b.dueDateIso || "9999-12-31",
       );
       if (dueCmp !== 0) return dueCmp;
       return a.title.localeCompare(b.title, "pt-BR");
@@ -264,7 +224,7 @@ function strokeRoundedRect(
   r,
   strokeStyle,
   lineWidth = 1,
-  dash = []
+  dash = [],
 ) {
   ctx.save();
   drawRoundedRectPath(ctx, x, y, w, h, r);
@@ -321,7 +281,7 @@ function layoutPillsRightAligned(
   maxWidth,
   rowGap = 6,
   colGap = 6,
-  pillHeight = 26
+  pillHeight = 26,
 ) {
   if (pills.length === 0) {
     return { placed: [], totalHeight: 0 };
@@ -336,7 +296,7 @@ function layoutPillsRightAligned(
     const padX = pill.padX ?? 12;
     const width = Math.min(
       maxWidth,
-      Math.ceil(ctx.measureText(pill.text).width + padX * 2)
+      Math.ceil(ctx.measureText(pill.text).width + padX * 2),
     );
     const nextW =
       currentLine.length === 0 ? width : currentLineW + colGap + width;
@@ -378,624 +338,98 @@ function layoutPillsRightAligned(
   };
 }
 
-function buildPillsForDemand(item) {
-  if (item.assigneeNames.length === 0) {
-    return [
-      {
-        text: "Sem responsável",
-        bg: COLORS.mutedPillBg,
-        border: COLORS.mutedPillBorder,
-        color: COLORS.inkMuted,
-        weight: 600,
-        fontSize: 12,
-        padX: 12,
-      },
-    ];
-  }
+const DEADLINE_COLUMN_WIDTH = 86;
 
-  return item.assigneeNames.map((fullName) => ({
-    text: fullName,
-    bg: COLORS.pillBg,
-    border: "",
-    color: COLORS.pillText,
-    weight: 600,
-    fontSize: 12.5,
-    padX: 12,
-  }));
+const countLabel = (count, singular, plural) =>
+  count === 1 ? `1 ${singular}` : `${count} ${plural}`;
+
+function deadlineOf(item) {
+  if (!item.dueDateIso) return { value: "Sem prazo", tone: LEAD_TONE.MUTED };
+  return {
+    label: item.isOverdue ? "ATRASADA" : "PRAZO",
+    value: item.dueDateLabel,
+    tone: item.isOverdue ? LEAD_TONE.ALERT : undefined,
+  };
 }
 
-function renderDemandsDocument(ctx, payload, { draw }) {
-  let y = OUTER_PAD_Y;
+function pillsForDemand(item) {
+  if (item.assigneeNames.length === 0) {
+    return [{ text: "Sem responsável", tone: PILL.MUTED }];
+  }
+  return item.assigneeNames.map((text) => ({ text, tone: PILL.SOLID }));
+}
 
-  // 1. Header Card
-  const headerPadX = 28;
-  const headerPadY = 22;
-  const headerInnerW = CONTENT_WIDTH - headerPadX * 2;
-
-  ctx.font = fontSpec(700, 26);
-  const titleLines = wrapLines(
-    ctx,
-    `Demandas - ${payload.scopeTitle}`,
-    headerInnerW
-  );
-  const titleLineH = 32;
-
-  const periodStatusText =
-    payload.statusFilter !== "ALL"
-      ? payload.periodLabel
-        ? `${payload.periodLabel}  ·  Status: ${payload.statusLabel}`
-        : `Status: ${payload.statusLabel}`
-      : payload.periodLabel;
-
-  ctx.font = fontSpec(600, 16);
-  const periodLines = periodStatusText
-    ? wrapLines(ctx, periodStatusText, headerInnerW)
-    : [];
-  const periodLineH = 22;
-
-  ctx.font = fontSpec(500, 13);
-  const filterLines = payload.filterHint
-    ? wrapLines(ctx, `Busca aplicada: "${payload.filterHint}"`, headerInnerW)
-    : [];
-  const filterLineH = 18;
-
-  const summaryChips = [
-    {
-      text:
-        payload.totalDemands === 1
-          ? "1 demanda"
-          : `${payload.totalDemands} demandas`,
-      bg: COLORS.darkSurface,
-      border: COLORS.darkBorder,
-      color: COLORS.inkOnDark,
-    },
+function summaryChips(payload) {
+  const chips = [
+    { text: countLabel(payload.totalDemands, "demanda", "demandas") },
   ];
-
   if (
     payload.inProgressCount > 0 &&
     (payload.statusFilter === "ALL" || payload.completedCount > 0)
   ) {
-    summaryChips.push({
+    chips.push({
       text: `${payload.inProgressCount} em progresso`,
-      bg: COLORS.darkSurface,
-      border: COLORS.darkBorder,
-      color: COLORS.inkOnDarkMuted,
+      tone: PILL.MUTED,
     });
   }
-
   if (payload.completedCount > 0) {
-    summaryChips.push({
-      text:
-        payload.completedCount === 1
-          ? "1 finalizada"
-          : `${payload.completedCount} finalizadas`,
-      bg: COLORS.completedDarkChipBg,
-      border: COLORS.completedDarkChipBorder,
-      color: COLORS.completedDarkChipText,
+    chips.push({
+      text: countLabel(payload.completedCount, "finalizada", "finalizadas"),
+      tone: PILL.DONE,
     });
   }
-
-  const headerHeight =
-    headerPadY +
-    18 +
-    8 +
-    titleLines.length * titleLineH +
-    (periodLines.length > 0 ? 6 + periodLines.length * periodLineH : 0) +
-    (filterLines.length > 0 ? 6 + filterLines.length * filterLineH : 0) +
-    14 +
-    28 +
-    headerPadY;
-
-  if (draw) {
-    fillRoundedRect(
-      ctx,
-      OUTER_PAD_X,
-      y,
-      CONTENT_WIDTH,
-      headerHeight,
-      18,
-      COLORS.darkBg
-    );
-
-    ctx.save();
-    drawRoundedRectPath(ctx, OUTER_PAD_X, y, CONTENT_WIDTH, headerHeight, 18);
-    ctx.clip();
-    ctx.fillStyle = COLORS.accent;
-    ctx.fillRect(OUTER_PAD_X, y, CONTENT_WIDTH, 5);
-    ctx.restore();
-
-    let hy = y + headerPadY;
-    ctx.textBaseline = "top";
-    ctx.font = fontSpec(700, 11.5);
-    ctx.fillStyle = COLORS.accent;
-    ctx.fillText("SERVUS", OUTER_PAD_X + headerPadX, hy);
-    hy += 18 + 8;
-
-    ctx.font = fontSpec(700, 26);
-    ctx.fillStyle = "#ffffff";
-    for (const line of titleLines) {
-      ctx.fillText(line, OUTER_PAD_X + headerPadX, hy);
-      hy += titleLineH;
-    }
-
-    if (periodLines.length > 0) {
-      hy += 6;
-      ctx.font = fontSpec(600, 16);
-      ctx.fillStyle = COLORS.inkOnDark;
-      for (const line of periodLines) {
-        ctx.fillText(line, OUTER_PAD_X + headerPadX, hy);
-        hy += periodLineH;
-      }
-    }
-
-    if (filterLines.length > 0) {
-      hy += 6;
-      ctx.font = fontSpec(500, 13);
-      ctx.fillStyle = COLORS.inkOnDarkMuted;
-      for (const line of filterLines) {
-        ctx.fillText(line, OUTER_PAD_X + headerPadX, hy);
-        hy += filterLineH;
-      }
-    }
-
-    hy += 14;
-    let chipX = OUTER_PAD_X + headerPadX;
-    for (const chip of summaryChips) {
-      ctx.font = fontSpec(600, 12.5);
-      const chipW = Math.ceil(ctx.measureText(chip.text).width + 24);
-      fillRoundedRect(ctx, chipX, hy, chipW, 28, 999, chip.bg);
-      strokeRoundedRect(ctx, chipX, hy, chipW, 28, 999, chip.border, 1);
-      ctx.fillStyle = chip.color;
-      ctx.textBaseline = "middle";
-      ctx.fillText(chip.text, chipX + 12, hy + 14.5);
-      chipX += chipW + 8;
-    }
-    ctx.textBaseline = "top";
-  }
-
-  y += headerHeight + 12;
-
-  // 2. Date Cards (grouped by demand creation date + weekday)
-  const cardPadLeft = 22;
-  const cardPadRight = 18;
-  const cardPadTop = 13;
-  const cardPadBottom = 11;
-  const dayTitleLineH = 22;
-  const dayDividerGap = 8;
-  const innerCardW = CONTENT_WIDTH - cardPadLeft - cardPadRight;
-
-  const rowPadX = 10;
-  const rowPadY = 8;
-  const deadlineColW = 86;
-  const titleColW = 252;
-  const gapDeadlineTitle = 12;
-  const gapTitlePills = 14;
-  const innerRowW = innerCardW - rowPadX * 2;
-  const pillsColW =
-    innerRowW - deadlineColW - gapDeadlineTitle - titleColW - gapTitlePills;
-
-  for (const day of payload.days) {
-    const rowLayouts = [];
-    let rowsTotalH = 0;
-
-    for (let i = 0; i < day.items.length; i += 1) {
-      const item = day.items[i];
-
-      ctx.font = fontSpec(600, 14);
-      const titleLinesForRow = wrapLines(ctx, item.title, titleColW);
-      const titleLineH = 19;
-      let middleH = Math.max(1, titleLinesForRow.length) * titleLineH;
-
-      if (payload.hasMultipleMinistries && item.ministryName) {
-        middleH += 16;
-      }
-
-      // Status pill below demand title
-      middleH += 25;
-
-      const pills = buildPillsForDemand(item);
-      const rightEdgeLocal = innerRowW;
-      const { placed, totalHeight: pillsH } = layoutPillsRightAligned(
-        ctx,
-        pills,
-        rightEdgeLocal,
-        pillsColW,
-        6,
-        6,
-        26
-      );
-
-      const deadlineMinH = item.dueDateIso ? 30 : 26;
-      const contentH = Math.max(deadlineMinH, middleH, pillsH);
-      const rowHeight = rowPadY * 2 + contentH;
-
-      rowLayouts.push({
-        item,
-        titleLines: titleLinesForRow,
-        titleLineH,
-        placedPills: placed,
-        rowHeight,
-      });
-
-      rowsTotalH += rowHeight;
-      if (i < day.items.length - 1) {
-        rowsTotalH += 2;
-      }
-    }
-
-    const totalDayCardH =
-      cardPadTop + dayTitleLineH + dayDividerGap + 4 + rowsTotalH + cardPadBottom;
-
-    if (draw) {
-      fillRoundedRect(
-        ctx,
-        OUTER_PAD_X,
-        y,
-        CONTENT_WIDTH,
-        totalDayCardH,
-        14,
-        COLORS.cardBg
-      );
-      strokeRoundedRect(
-        ctx,
-        OUTER_PAD_X,
-        y,
-        CONTENT_WIDTH,
-        totalDayCardH,
-        14,
-        COLORS.cardBorder,
-        1
-      );
-
-      const allCompletedOnDay =
-        day.items.length > 0 && day.items.every((item) => item.isCompleted);
-
-      ctx.save();
-      drawRoundedRectPath(
-        ctx,
-        OUTER_PAD_X,
-        y,
-        CONTENT_WIDTH,
-        totalDayCardH,
-        14
-      );
-      ctx.clip();
-      ctx.fillStyle = allCompletedOnDay ? COLORS.completedAccent : COLORS.darkBg;
-      ctx.fillRect(OUTER_PAD_X, y, 4, totalDayCardH);
-      ctx.restore();
-
-      const headingX = OUTER_PAD_X + cardPadLeft;
-      const headingCenterY = y + cardPadTop + dayTitleLineH / 2;
-
-      ctx.textBaseline = "middle";
-      ctx.font = fontSpec(700, 15.5);
-      ctx.fillStyle = COLORS.inkPrimary;
-      ctx.fillText(day.dateShort, headingX, headingCenterY);
-
-      const dateW = ctx.measureText(day.dateShort).width;
-      ctx.font = fontSpec(500, 13.5);
-      ctx.fillStyle = COLORS.inkSecondary;
-      ctx.fillText(`  ${day.weekdayLabel}`, headingX + dateW, headingCenterY);
-
-      const dividerY = y + cardPadTop + dayTitleLineH + dayDividerGap;
-      ctx.strokeStyle = COLORS.rowDivider;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(headingX, dividerY);
-      ctx.lineTo(OUTER_PAD_X + CONTENT_WIDTH - cardPadRight, dividerY);
-      ctx.stroke();
-
-      let rowY = dividerY + 4;
-      const rowLeftX = headingX;
-
-      for (let i = 0; i < rowLayouts.length; i += 1) {
-        const layout = rowLayouts[i];
-        const { item } = layout;
-
-        if (i > 0) {
-          ctx.strokeStyle = COLORS.rowDivider;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(rowLeftX + rowPadX, rowY);
-          ctx.lineTo(rowLeftX + innerCardW - rowPadX, rowY);
-          ctx.stroke();
-        }
-
-        const innerX = rowLeftX + rowPadX;
-        const contentTopY = rowY + rowPadY;
-
-        // Column 1: Deadline date
-        if (item.dueDateIso) {
-          ctx.textBaseline = "top";
-          ctx.font = fontSpec(700, 9.5);
-          ctx.fillStyle = item.isOverdue ? COLORS.overdueInk : COLORS.inkMuted;
-          ctx.fillText(
-            item.isOverdue ? "ATRASADA" : "PRAZO",
-            innerX,
-            contentTopY + 1
-          );
-
-          ctx.font = fontSpec(700, 13.5);
-          ctx.fillStyle = item.isOverdue
-            ? COLORS.overdueInk
-            : COLORS.inkPrimary;
-          ctx.fillText(item.dueDateLabel, innerX, contentTopY + 14);
-        } else {
-          ctx.textBaseline = "middle";
-          ctx.font = fontSpec(600, 12);
-          ctx.fillStyle = COLORS.inkMuted;
-          ctx.fillText("Sem prazo", innerX, contentTopY + 13);
-        }
-
-        // Column 2: Demand title (+ optional ministry + status pill)
-        const titleX = innerX + deadlineColW + gapDeadlineTitle;
-        ctx.textBaseline = "top";
-        ctx.font = fontSpec(600, 14);
-        ctx.fillStyle = COLORS.inkPrimary;
-        let middleCursorY = contentTopY + 3;
-        for (const line of layout.titleLines) {
-          ctx.fillText(line, titleX, middleCursorY);
-          middleCursorY += layout.titleLineH;
-        }
-
-        if (payload.hasMultipleMinistries && item.ministryName) {
-          ctx.font = fontSpec(500, 11.5);
-          ctx.fillStyle = COLORS.inkMuted;
-          ctx.fillText(
-            truncateText(ctx, item.ministryName, titleColW),
-            titleX,
-            middleCursorY
-          );
-          middleCursorY += 16;
-        }
-
-        const badgeY = middleCursorY + 3;
-        const badgeText = item.isCompleted ? "Finalizada" : "Em progresso";
-        ctx.font = fontSpec(700, 11);
-        const badgeW = Math.ceil(ctx.measureText(badgeText).width + 16);
-        fillRoundedRect(
-          ctx,
-          titleX,
-          badgeY,
-          badgeW,
-          20,
-          999,
-          item.isCompleted ? COLORS.completedBadgeBg : COLORS.mutedPillBg
-        );
-        strokeRoundedRect(
-          ctx,
-          titleX,
-          badgeY,
-          badgeW,
-          20,
-          999,
-          item.isCompleted ? COLORS.completedBadgeBorder : COLORS.mutedPillBorder,
-          1
-        );
-        ctx.fillStyle = item.isCompleted
-          ? COLORS.completedBadgeInk
-          : COLORS.inkSecondary;
-        ctx.textBaseline = "middle";
-        ctx.fillText(badgeText, titleX + 8, badgeY + 10.5);
-
-        // Column 3: Assignees right-aligned pills
-        ctx.textBaseline = "middle";
-        for (const pill of layout.placedPills) {
-          const px = innerX + pill.x;
-          const py = contentTopY + pill.yOffset;
-          fillRoundedRect(ctx, px, py, pill.width, pill.height, 999, pill.bg);
-          if (pill.border) {
-            strokeRoundedRect(
-              ctx,
-              px,
-              py,
-              pill.width,
-              pill.height,
-              999,
-              pill.border,
-              1
-            );
-          }
-          ctx.font = fontSpec(pill.weight, pill.fontSize);
-          ctx.fillStyle = pill.color;
-          ctx.fillText(
-            truncateText(ctx, pill.text, pill.width - pill.padX * 2),
-            px + pill.padX,
-            py + pill.height / 2 + 0.5
-          );
-        }
-
-        ctx.textBaseline = "top";
-        rowY += layout.rowHeight + (i < rowLayouts.length - 1 ? 2 : 0);
-      }
-    }
-
-    y += totalDayCardH + 10;
-  }
-
-  // 3. Footer Card with QR Code
-  const qrMatrix = generateQrMatrix(SITE_URL);
-  const qrCardSize = 128;
-  const footerPadX = 26;
-  const footerPadY = 20;
-  const footerTextW = CONTENT_WIDTH - footerPadX * 2 - qrCardSize - 24;
-
-  ctx.font = fontSpec(700, 17.5);
-  const footerHeadingLines = wrapLines(
-    ctx,
-    "Acesse a plataforma para acompanhar as demandas",
-    footerTextW
-  );
-  ctx.font = fontSpec(500, 13);
-  const footerDescLines = wrapLines(
-    ctx,
-    "Escaneie o QR Code ao lado ou acesse o link abaixo para ver detalhes, atualizar prazos ou finalizar suas entregas.",
-    footerTextW
-  );
-
-  const textBlockHeight =
-    18 +
-    6 +
-    footerHeadingLines.length * 23 +
-    6 +
-    footerDescLines.length * 18 +
-    10 +
-    20;
-
-  const footerHeight =
-    footerPadY * 2 + Math.max(qrCardSize, textBlockHeight);
-
-  if (draw) {
-    y += 4;
-    fillRoundedRect(
-      ctx,
-      OUTER_PAD_X,
-      y,
-      CONTENT_WIDTH,
-      footerHeight,
-      18,
-      COLORS.darkBg
-    );
-
-    const textTopY =
-      y + footerPadY + Math.max(0, (qrCardSize - textBlockHeight) / 2);
-    let fy = textTopY;
-    const fx = OUTER_PAD_X + footerPadX;
-
-    ctx.textBaseline = "top";
-    ctx.font = fontSpec(700, 11.5);
-    ctx.fillStyle = COLORS.accent;
-    ctx.fillText("PAINEL DE DEMANDAS", fx, fy);
-    fy += 18 + 6;
-
-    ctx.font = fontSpec(700, 17.5);
-    ctx.fillStyle = "#ffffff";
-    for (const line of footerHeadingLines) {
-      ctx.fillText(line, fx, fy);
-      fy += 23;
-    }
-    fy += 6;
-
-    ctx.font = fontSpec(500, 13);
-    ctx.fillStyle = COLORS.inkOnDarkMuted;
-    for (const line of footerDescLines) {
-      ctx.fillText(line, fx, fy);
-      fy += 18;
-    }
-    fy += 10;
-
-    ctx.font = fontSpec(700, 14);
-    ctx.fillStyle = COLORS.accentSoft;
-    ctx.fillText(SITE_URL, fx, fy);
-
-    const qrX = OUTER_PAD_X + CONTENT_WIDTH - footerPadX - qrCardSize;
-    const qrY =
-      y + footerPadY + Math.max(0, (textBlockHeight - qrCardSize) / 2);
-    fillRoundedRect(ctx, qrX, qrY, qrCardSize, qrCardSize, 12, COLORS.qrBg);
-
-    const quietPad = 10;
-    const drawArea = qrCardSize - quietPad * 2;
-    const moduleSize = Math.floor(drawArea / qrMatrix.size);
-    const actualQrSize = moduleSize * qrMatrix.size;
-    const qrOriginX = qrX + Math.floor((qrCardSize - actualQrSize) / 2);
-    const qrOriginY = qrY + Math.floor((qrCardSize - actualQrSize) / 2);
-
-    ctx.fillStyle = COLORS.inkPrimary;
-    for (let r = 0; r < qrMatrix.size; r += 1) {
-      for (let c = 0; c < qrMatrix.size; c += 1) {
-        if (qrMatrix.modules[r][c]) {
-          ctx.fillRect(
-            qrOriginX + c * moduleSize,
-            qrOriginY + r * moduleSize,
-            moduleSize,
-            moduleSize
-          );
-        }
-      }
-    }
-  } else {
-    y += 4;
-  }
-
-  y += footerHeight + OUTER_PAD_Y;
-  return y;
+  return chips;
 }
 
-async function waitForFontsSafe() {
-  if (typeof document === "undefined" || !document.fonts?.ready) return;
-  try {
-    await Promise.race([
-      document.fonts.ready,
-      new Promise((resolve) => window.setTimeout(resolve, 400)),
-    ]);
-  } catch {
-    // Ignore font readiness failure
-  }
+function periodWithStatus(payload) {
+  if (payload.statusFilter === "ALL") return payload.periodLabel;
+  const status = `Status: ${payload.statusLabel}`;
+  return payload.periodLabel ? `${payload.periodLabel}  ·  ${status}` : status;
 }
 
-export async function exportDemandsPng(payload) {
-  if (typeof document === "undefined") {
-    throw new Error("Exportação disponível apenas no navegador.");
-  }
+function toDocument(payload) {
+  return {
+    leadWidth: DEADLINE_COLUMN_WIDTH,
+    header: {
+      eyebrow: "DEMANDAS",
+      title: payload.scopeTitle,
+      period: periodWithStatus(payload),
+      note: payload.filterHint ? `Busca aplicada: "${payload.filterHint}"` : "",
+      chips: summaryChips(payload),
+    },
+    legend: [],
+    days: payload.days.map((day) => ({
+      dateIso: day.dateIso,
+      weekdayLabel: day.weekdayLabel,
+      tone: day.items.every((item) => item.isCompleted)
+        ? DAY_TONE.DONE
+        : undefined,
+      items: day.items.map((item) => ({
+        lead: deadlineOf(item),
+        title: item.title,
+        subtitle: payload.hasMultipleMinistries ? item.ministryName : "",
+        isOpen: false,
+        badge: item.isCompleted
+          ? { text: "Finalizada", tone: PILL.DONE }
+          : { text: "Em progresso", tone: PILL.MUTED },
+        pills: pillsForDemand(item),
+      })),
+    })),
+    footer: {
+      url: SITE_URL,
+      eyebrow: "PAINEL DE DEMANDAS",
+      heading: "Acesse a plataforma para acompanhar as demandas",
+      description:
+        "Escaneie o QR Code ao lado ou acesse o link abaixo para ver detalhes, atualizar prazos ou finalizar suas entregas.",
+    },
+  };
+}
 
-  await waitForFontsSafe();
-
-  const canvas = document.createElement("canvas");
-  const measureCtx = canvas.getContext("2d");
-  if (!measureCtx) {
-    throw new Error("Não foi possível inicializar a geração da imagem.");
-  }
-
-  const totalHeight = Math.ceil(
-    renderDemandsDocument(measureCtx, payload, { draw: false })
-  );
-
-  canvas.width = LOGICAL_WIDTH * SCALE;
-  canvas.height = totalHeight * SCALE;
-
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    throw new Error("Não foi possível desenhar a imagem das demandas.");
-  }
-
-  ctx.scale(SCALE, SCALE);
-  ctx.fillStyle = COLORS.canvasBg;
-  ctx.fillRect(0, 0, LOGICAL_WIDTH, totalHeight);
-
-  renderDemandsDocument(ctx, payload, { draw: true });
-
+export function exportDemandsPng(payload) {
   const statusSuffix =
-    payload.statusFilter && payload.statusFilter !== "ALL"
+    payload.statusFilter !== "ALL"
       ? `-${slugifyFilePart(payload.statusLabel)}`
       : "";
   const fileName = `demandas-${payload.todayIso}-${slugifyFilePart(payload.scopeTitle)}${statusSuffix}.png`;
-
-  const blob = await new Promise((resolve) => {
-    if (typeof canvas.toBlob === "function") {
-      canvas.toBlob((result) => resolve(result), "image/png");
-    } else {
-      resolve(null);
-    }
-  });
-
-  if (blob) {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return fileName;
-  }
-
-  const dataUrl = canvas.toDataURL("image/png");
-  const link = document.createElement("a");
-  link.href = dataUrl;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  return fileName;
+  return exportBrandedPng(toDocument(payload), fileName);
 }

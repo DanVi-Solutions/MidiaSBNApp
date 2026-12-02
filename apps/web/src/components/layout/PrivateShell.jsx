@@ -75,6 +75,7 @@ import {
   subscribeMaintenance,
   subscribeUnauthorized,
 } from "@/lib/apiClient";
+import { ServusLockup } from "@/components/brand/ServusLockup";
 import { WorkspaceRibbons } from "@/components/layout/WorkspaceRibbons";
 import {
   markAppReady,
@@ -278,22 +279,9 @@ function SidebarContent({
             className={styles.brandLink}
             onClick={handleLinkClick}
           >
-            <Image
-              src="/brand/servusLogo-mark.svg"
-              alt=""
-              aria-hidden="true"
-              width={36}
-              height={36}
-              priority
-              className={styles.brandCompact}
-            />
-            <Image
-              src="/brand/servusLogo.svg"
-              alt="Servus"
-              width={1498}
-              height={481}
-              priority
+            <ServusLockup
               className={styles.brandLogo}
+              wordClassName={styles.brandWord}
             />
           </Link>
           {closeButton}
@@ -1524,15 +1512,15 @@ export function PrivateShell({ children }) {
                 <Image
                   src="/brand/servusLogo-dark.svg"
                   alt="Servus"
-                  width={1498}
-                  height={481}
+                  width={539}
+                  height={120}
                   className={`${styles.mobileBrandLogo} ${styles.mobileBrandLogoLight}`}
                 />
                 <Image
                   src="/brand/servusLogo.svg"
                   alt="Servus"
-                  width={1498}
-                  height={481}
+                  width={539}
+                  height={120}
                   className={`${styles.mobileBrandLogo} ${styles.mobileBrandLogoDark}`}
                 />
               </Link>

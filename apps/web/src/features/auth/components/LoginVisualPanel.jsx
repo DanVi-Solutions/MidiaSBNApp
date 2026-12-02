@@ -14,8 +14,8 @@ export function LoginVisualPanel() {
         <Image
           src="/brand/servusLogo.svg"
           alt="Servus"
-          width={1498}
-          height={481}
+          width={539}
+          height={120}
           priority
           className={styles.logoImage}
         />

@@ -1,12 +1,5 @@
-import { Bricolage_Grotesque } from "next/font/google";
 import { Suspense } from "react";
 import { PublicAgendaView } from "@/features/agenda/components/public/PublicAgendaView";
-
-const displayFont = Bricolage_Grotesque({
-  variable: "--font-agenda-display",
-  subsets: ["latin"],
-  weight: ["500", "700", "800"],
-});
 
 export const instant = false;
 
@@ -18,7 +11,7 @@ export const metadata = {
 export default function PublicAgendaPage() {
   return (
     <Suspense fallback={<div style={{ minHeight: "100dvh", backgroundColor: "#081020" }} />}>
-      <PublicAgendaView fontClassName={displayFont.variable} />
+      <PublicAgendaView />
     </Suspense>
   );
 }

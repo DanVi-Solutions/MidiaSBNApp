@@ -8,9 +8,9 @@
   --brand-blue: #1570f2;
   --ribbon-from: var(--brand-ribbon-from);
   --ribbon-to: var(--brand-ribbon-to);
-  --logo-width: min(520px, 72vw);
-  --cross-x: calc(50vw - var(--logo-width) * 0.3954);
-  --cross-y: 50dvh;
+  --logo-width: min(220px, 52vw);
+  --cross-x: 50vw;
+  --cross-y: calc(50dvh - var(--logo-width) * 0.24);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
@@ -44,32 +44,35 @@
 
 .logo {
   position: absolute;
-  inset-block-start: calc(50dvh - var(--logo-width) * 0.1606);
+  inset-block-start: calc(50dvh - var(--logo-width) / 2);
   inset-inline-start: calc(50vw - var(--logo-width) / 2);
   width: var(--logo-width);
-  height: auto;
+  height: var(--logo-width);
   overflow: visible;
 }
 
 .word {
-  fill: #fff;
+  fill: #ffffff;
 }
 
-.drawStroke {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 76;
-  stroke-dasharray: 1.1 1.1;
-}
-
-.crossUpright,
-.crossBar {
+.block,
+.core,
+.letter {
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.crossUpright {
-  transform-origin: top;
+.core {
+  opacity: 0;
+}
+
+.mark {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.crossGlow {
+  opacity: 0;
 }
 
 .wave {
@@ -81,7 +84,7 @@
 
 .loader {
   position: absolute;
-  inset-block-start: calc(50dvh + var(--logo-width) * 0.26);
+  inset-block-start: calc(50dvh + var(--logo-width) / 2 + 30px);
   inset-inline-start: calc(50vw - 28px);
   width: 56px;
   height: 3px;
@@ -102,7 +105,7 @@
 
 .statusMessage {
   position: absolute;
-  inset-block-start: calc(50dvh + var(--logo-width) * 0.26 + 18px);
+  inset-block-start: calc(50dvh + var(--logo-width) / 2 + 48px);
   inset-inline: 1.5rem;
   text-align: center;
   font-size: 0.84rem;
@@ -113,10 +116,7 @@
   pointer-events: none;
 }
 
-:root[data-splash="loading"] .backdropRibbon,
-:root[data-splash="loading"] .drawUpper,
-:root[data-splash="loading"] .drawBand,
-:root[data-splash="loading"] .drawRibbon {
+:root[data-splash="loading"] .backdropRibbon {
   stroke-dashoffset: 0;
 }
 
@@ -129,28 +129,24 @@
     animation: drawLine 2.1s calc(var(--i) * 0.2s) var(--ease-in-out) both;
   }
 
-  :root[data-splash="play"] .crossUpright {
-    animation: growDown 0.6s 0.15s var(--ease-out) both;
+  :root[data-splash="play"] .mark {
+    animation: markIn 0.55s 0.1s var(--ease-out) both;
   }
 
-  :root[data-splash="play"] .crossBar {
-    animation: growAcross 0.5s 0.45s var(--ease-out) both;
+  :root[data-splash="play"] .core {
+    animation: coreOpen 0.7s 0.6s var(--ease-out) both;
   }
 
-  :root[data-splash="play"] .drawUpper {
-    animation: drawLine 0.55s 0.6s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+  :root[data-splash="play"] .block {
+    animation: blockSplit 0.8s 0.6s var(--ease-out) both;
   }
 
-  :root[data-splash="play"] .drawBand {
-    animation: drawLine 0.3s 1.15s linear both;
-  }
-
-  :root[data-splash="play"] .drawRibbon {
-    animation: drawLine 0.85s 1.05s var(--ease-in-out) both;
+  :root[data-splash="play"] .crossGlow {
+    animation: crossGlow 1.1s 0.75s ease both;
   }
 
   :root[data-splash="play"] .letter {
-    animation: letterIn 0.6s calc(1.45s + var(--i) * 0.08s) var(--ease-out) both;
+    animation: letterIn 0.6s calc(1.15s + var(--i) * 0.07s) var(--ease-out) both;
   }
 
   :root[data-splash="play"][data-splash-loader="visible"] .loader {
@@ -176,21 +172,19 @@
   }
 
   :root[data-splash="leave"] .letter {
-    animation: letterOut 0.3s calc((4 - var(--i)) * 0.035s) ease-in both;
+    animation: letterOut 0.3s calc((5 - var(--i)) * 0.035s) ease-in both;
   }
 
-  :root[data-splash="leave"] .drawRibbon {
-    animation: undrawLine 0.5s var(--ease-in-out) both;
+  :root[data-splash="leave"] .block {
+    animation: blockMerge 0.45s var(--ease-in-out) both;
   }
 
-  :root[data-splash="leave"] .drawUpper,
-  :root[data-splash="leave"] .drawBand {
-    animation: undrawLine 0.4s 0.08s var(--ease-in-out) both;
+  :root[data-splash="leave"] .core {
+    animation: coreClose 0.45s var(--ease-in-out) both;
   }
 
-  :root[data-splash="leave"] .crossUpright,
-  :root[data-splash="leave"] .crossBar {
-    animation: none;
+  :root[data-splash="leave"] .mark {
+    animation: fadeOut 0.3s 0.35s ease both;
   }
 
   :root[data-splash="leave"] .backdropRibbon {
@@ -261,37 +255,68 @@
   }
 }
 
-@keyframes undrawLine {
+@keyframes markIn {
   from {
-    stroke-dashoffset: 0;
+    opacity: 0;
+    transform: scale(0.82);
   }
   to {
-    stroke-dashoffset: 1.1;
+    opacity: 1;
+    transform: none;
   }
 }
 
-@keyframes growDown {
+@keyframes blockSplit {
   from {
-    transform: scaleY(0);
+    transform: translate(var(--dx), var(--dy));
   }
   to {
     transform: none;
   }
 }
 
-@keyframes growAcross {
+@keyframes blockMerge {
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+
+@keyframes coreOpen {
   from {
-    transform: scaleX(0);
+    opacity: 1;
+  }
+  6%,
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes coreClose {
+  from,
+  88% {
+    opacity: 0;
   }
   to {
-    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes crossGlow {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
 @keyframes letterIn {
   from {
     opacity: 0;
-    transform: translate(-30px, 14px);
+    transform: translateY(18px);
   }
   to {
     opacity: 1;
@@ -302,7 +327,7 @@
 @keyframes letterOut {
   to {
     opacity: 0;
-    transform: translateX(-30px);
+    transform: translateY(-10px);
   }
 }
 

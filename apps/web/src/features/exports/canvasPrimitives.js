@@ -6,7 +6,7 @@ let fontStack = FALLBACK_FONTS;
 export async function loadDocumentFonts() {
   const brandFont = window
     .getComputedStyle(document.documentElement)
-    .getPropertyValue("--font-geist-sans")
+    .getPropertyValue("--font-outfit")
     .trim();
   fontStack = brandFont ? `${brandFont}, ${FALLBACK_FONTS}` : FALLBACK_FONTS;
 

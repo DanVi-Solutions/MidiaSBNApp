@@ -90,7 +90,7 @@ function toDocument(payload) {
       dateIso: day.dateIso,
       weekdayLabel: day.weekdayLabel,
       items: day.items.map((item) => ({
-        time: item.time,
+        lead: { value: item.time },
         title: item.name,
         subtitle: item.location,
         isOpen: false,

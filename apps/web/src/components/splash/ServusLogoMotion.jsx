@@ -1,131 +1,111 @@
 import {
-  BACK_BAND,
-  BACK_BAND_STROKE,
   BRAND_BLUE,
-  CROSS_BAR,
-  CROSS_SHADOW,
-  CROSS_UPRIGHT,
-  LETTER_SHADOW,
-  LETTER_SHADOW_AREA,
-  LOGO_VIEW_BOX,
-  RIBBON,
-  RIBBON_SHADOW,
-  RIBBON_STROKE,
-  UPPER_CURVE,
-  UPPER_CURVE_STROKE,
-  WORD_LETTERS,
-} from "@/components/splash/servusLogoPaths";
+  MARK_BLOCKS,
+  MARK_SIZE,
+  WORDMARK_BOX,
+  WORDMARK_LETTERS,
+} from "@/components/brand/servusBrand";
 import styles from "./BrandSplash.module.css";
 
-const ID = Object.freeze({
-  UPPER_MASK: "servus-splash-upper",
-  BAND_MASK: "servus-splash-band",
-  RIBBON_MASK: "servus-splash-ribbon",
-  CROSS_SHADOW: "servus-splash-cross-shadow",
-  RIBBON_SHADOW: "servus-splash-ribbon-shadow",
-  LETTER_SHADOW: "servus-splash-letter-shadow",
-  LETTER_SHADOW_AREA: "servus-splash-letter-shadow-area",
+const VIEW_SIZE = 240;
+const MARK_SCALE = 1.3;
+const WORD_SCALE = 40 / 44;
+const WORD_BASELINE = 236;
+const MERGE_SHIFT = 10;
+const GLOW_INSET = 8;
+const GLOW_FILTER_ID = "servus-splash-cross-glow";
+
+const markLeft = (VIEW_SIZE - MARK_SIZE.width * MARK_SCALE) / 2;
+const wordLeft =
+  (VIEW_SIZE - WORDMARK_BOX.width * WORD_SCALE) / 2 -
+  WORDMARK_BOX.x * WORD_SCALE;
+
+const [topLeft, topRight, bottomLeft] = MARK_BLOCKS;
+const columnGap = {
+  x: topLeft.width,
+  width: topRight.x - topLeft.width,
+};
+const rowGap = {
+  y: topLeft.height,
+  height: bottomLeft.y - topLeft.height,
+};
+
+const towardCenter = (block) => ({
+  "--dx": `${block.x === 0 ? MERGE_SHIFT : -MERGE_SHIFT}px`,
+  "--dy": `${block.y === 0 ? MERGE_SHIFT : -MERGE_SHIFT}px`,
 });
-
-const url = (id) => `url(#${id})`;
-
-function ShadowGradient({ id, points, color, opacity = 1 }) {
-  return (
-    <linearGradient id={id} gradientUnits="userSpaceOnUse" {...points}>
-      <stop stopColor={color} stopOpacity={opacity} />
-      <stop offset="1" stopColor={color} stopOpacity="0" />
-    </linearGradient>
-  );
-}
-
-function DrawMask({ id, stroke, className }) {
-  return (
-    <mask
-      id={id}
-      maskUnits="userSpaceOnUse"
-      x="-40"
-      y="-40"
-      width="640"
-      height="580"
-    >
-      <path
-        d={stroke}
-        pathLength="1"
-        className={`${styles.drawStroke} ${className}`}
-      />
-    </mask>
-  );
-}
 
 export function ServusLogoMotion() {
   return (
-    <svg className={styles.logo} viewBox={LOGO_VIEW_BOX}>
-      <defs>
-        <DrawMask
-          id={ID.UPPER_MASK}
-          stroke={UPPER_CURVE_STROKE}
-          className={styles.drawUpper}
-        />
-        <DrawMask
-          id={ID.BAND_MASK}
-          stroke={BACK_BAND_STROKE}
-          className={styles.drawBand}
-        />
-        <DrawMask
-          id={ID.RIBBON_MASK}
-          stroke={RIBBON_STROKE}
-          className={styles.drawRibbon}
-        />
-        <ShadowGradient
-          id={ID.CROSS_SHADOW}
-          points={CROSS_SHADOW}
-          color="#0a2673"
-        />
-        <ShadowGradient
-          id={ID.RIBBON_SHADOW}
-          points={RIBBON_SHADOW}
-          color="#0a287d"
-        />
-        <ShadowGradient
-          id={ID.LETTER_SHADOW}
-          points={LETTER_SHADOW}
-          color="#24509e"
-          opacity={0.76}
-        />
-        <clipPath id={ID.LETTER_SHADOW_AREA}>
-          <path d={LETTER_SHADOW_AREA} />
-        </clipPath>
-      </defs>
-
-      <g className={styles.word}>
-        {WORD_LETTERS.map((path, index) => (
-          <g key={path} className={styles.letter} style={{ "--i": index }}>
-            <path d={path} />
-            {index === 0 && (
-              <path
-                d={path}
-                fill={url(ID.LETTER_SHADOW)}
-                clipPath={url(ID.LETTER_SHADOW_AREA)}
-              />
-            )}
-          </g>
-        ))}
+    <svg className={styles.logo} viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`}>
+      <g transform={`translate(${markLeft} 0) scale(${MARK_SCALE})`}>
+        <filter
+          id={GLOW_FILTER_ID}
+          x="-30%"
+          y="-30%"
+          width="160%"
+          height="160%"
+        >
+          <feGaussianBlur stdDeviation="5" result="halo" />
+          <feMerge>
+            <feMergeNode in="halo" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <g
+          className={styles.crossGlow}
+          fill="#e4efff"
+          filter={`url(#${GLOW_FILTER_ID})`}
+        >
+          <rect
+            x={columnGap.x + 3}
+            y={GLOW_INSET}
+            width={columnGap.width - 6}
+            height={MARK_SIZE.height - GLOW_INSET * 2}
+            rx="3"
+          />
+          <rect
+            x={GLOW_INSET}
+            y={rowGap.y + 3}
+            width={MARK_SIZE.width - GLOW_INSET * 2}
+            height={rowGap.height - 6}
+            rx="3"
+          />
+        </g>
+        <g className={styles.mark} fill={BRAND_BLUE}>
+          <rect
+            className={styles.core}
+            x={columnGap.x - 4}
+            y={rowGap.y - 4}
+            width={columnGap.width + 8}
+            height={rowGap.height + 8}
+          />
+          {MARK_BLOCKS.map((block) => (
+            <rect
+              key={`${block.x}-${block.y}`}
+              className={styles.block}
+              style={towardCenter(block)}
+              x={block.x}
+              y={block.y}
+              width={block.width}
+              height={block.height}
+              rx={block.radius}
+            />
+          ))}
+        </g>
       </g>
-
-      <g className={styles.symbol} fill={BRAND_BLUE}>
-        <g mask={url(ID.UPPER_MASK)}>
-          <path d={UPPER_CURVE} />
-        </g>
-        <g mask={url(ID.BAND_MASK)}>
-          <path d={BACK_BAND} />
-          <path d={BACK_BAND} fill={url(ID.CROSS_SHADOW)} />
-          <path d={BACK_BAND} fill={url(ID.RIBBON_SHADOW)} />
-        </g>
-        <path d={CROSS_UPRIGHT} className={styles.crossUpright} />
-        <path d={CROSS_BAR} className={styles.crossBar} />
-        <g mask={url(ID.RIBBON_MASK)}>
-          <path d={RIBBON} />
-        </g>
+      <g
+        className={styles.word}
+        transform={`translate(${wordLeft} ${WORD_BASELINE}) scale(${WORD_SCALE})`}
+      >
+        {WORDMARK_LETTERS.map((path, index) => (
+          <path
+            key={path}
+            d={path}
+            className={styles.letter}
+            style={{ "--i": index }}
+          />
+        ))}
       </g>
     </svg>
   );

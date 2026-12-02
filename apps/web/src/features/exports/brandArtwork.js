@@ -4,18 +4,11 @@ import {
   RIBBON_THICKNESS,
 } from "@/components/ribbons/brandRibbons";
 import {
-  BACK_BAND,
   BRAND_BLUE,
-  CROSS_BAR,
-  CROSS_SHADOW,
-  CROSS_UPRIGHT,
-  LETTER_SHADOW,
-  LETTER_SHADOW_AREA,
-  RIBBON,
-  RIBBON_SHADOW,
-  UPPER_CURVE,
-  WORD_LETTERS,
-} from "@/components/splash/servusLogoPaths";
+  LOCKUP_LETTERS,
+  LOCKUP_SIZE,
+  MARK_BLOCKS,
+} from "@/components/brand/servusBrand";
 
 const BACKGROUND = "#05070c";
 const RIBBON_FROM = "#032745";
@@ -23,10 +16,9 @@ const RIBBON_TO = "#0a1352";
 const RIBBON_OPACITY = 0.85;
 const RIBBON_SCALE = 0.56;
 const RIBBON_TILE_OVERLAP = 60;
-const LOGO_SIZE = Object.freeze({ width: 1498, height: 481 });
 
 export const logoHeightFor = (width) =>
-  (width * LOGO_SIZE.height) / LOGO_SIZE.width;
+  (width * LOCKUP_SIZE.height) / LOCKUP_SIZE.width;
 
 function drawRibbonTile(ctx, width, top, isMirrored) {
   const tileWidth = RIBBON_ARTBOARD.width * RIBBON_SCALE;
@@ -56,37 +48,20 @@ export function drawBrandBackground(ctx, width, height) {
   }
 }
 
-function shadowGradient(ctx, { x1, y1, x2, y2 }, rgb, opacity) {
-  const gradient = ctx.createLinearGradient(x1, y1, x2, y2);
-  gradient.addColorStop(0, `rgba(${rgb}, ${opacity})`);
-  gradient.addColorStop(1, `rgba(${rgb}, 0)`);
-  return gradient;
-}
-
 export function drawServusLogo(ctx, x, y, width) {
-  const fill = (path, style) => {
-    ctx.fillStyle = style;
-    ctx.fill(new Path2D(path));
-  };
-
+  const scale = width / LOCKUP_SIZE.width;
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(width / LOGO_SIZE.width, width / LOGO_SIZE.width);
+  ctx.scale(scale, scale);
 
-  for (const letter of WORD_LETTERS) fill(letter, "#ffffff");
-  ctx.save();
-  ctx.clip(new Path2D(LETTER_SHADOW_AREA));
-  fill(
-    WORD_LETTERS[0],
-    shadowGradient(ctx, LETTER_SHADOW, "36, 80, 158", 0.76),
-  );
-  ctx.restore();
+  ctx.fillStyle = BRAND_BLUE;
+  for (const block of MARK_BLOCKS) {
+    ctx.beginPath();
+    ctx.roundRect(block.x, block.y, block.width, block.height, block.radius);
+    ctx.fill();
+  }
 
-  fill(UPPER_CURVE, BRAND_BLUE);
-  fill(BACK_BAND, BRAND_BLUE);
-  fill(BACK_BAND, shadowGradient(ctx, CROSS_SHADOW, "10, 38, 115", 1));
-  fill(BACK_BAND, shadowGradient(ctx, RIBBON_SHADOW, "10, 40, 125", 1));
-  for (const path of [CROSS_UPRIGHT, CROSS_BAR, RIBBON]) fill(path, BRAND_BLUE);
-
+  ctx.fillStyle = "#ffffff";
+  for (const letter of LOCKUP_LETTERS) ctx.fill(new Path2D(letter));
   ctx.restore();
 }

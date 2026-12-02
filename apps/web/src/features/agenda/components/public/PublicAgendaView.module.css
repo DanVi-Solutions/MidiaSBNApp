@@ -11,7 +11,7 @@
   --sky: #58a6ff;
   --deep: #0b4fc0;
   --glow-gradient: linear-gradient(100deg, var(--sky) 0%, var(--blue) 100%);
-  --display: var(--font-agenda-display), var(--font-geist-sans), system-ui, sans-serif;
+  --display: var(--font-sans);
   --topbar-height: 4.5rem;
 
   position: relative;
@@ -23,7 +23,7 @@
   overflow-x: clip;
   background-color: var(--night);
   color: var(--linen);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
   color-scheme: dark;
 }
 
@@ -505,7 +505,7 @@
 }
 
 .monthCount {
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 0.85rem;
   font-weight: 500;
   letter-spacing: 0;

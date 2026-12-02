@@ -1,4 +1,8 @@
-import { PILL, exportBrandedPng } from "@/features/exports/brandedDocument";
+import {
+  DAY_TONE,
+  PILL,
+  exportBrandedPng,
+} from "@/features/exports/brandedDocument";
 import {
   APP_TIME_ZONE,
   MONTH_FULL_PT,
@@ -78,7 +82,10 @@ export function buildMonthlyExportPayload({
   }
 
   const endParts = parseIsoDateParts(lastDayIso);
-  const endIso = endParts && lastDayIso >= todayIso ? lastDayIso : endOfMonthIsoOf(todayParts);
+  const endIso =
+    endParts && lastDayIso >= todayIso
+      ? lastDayIso
+      : endOfMonthIsoOf(todayParts);
   const periodLabel = formatExportPeriod(todayParts, parseIsoDateParts(endIso));
 
   const inRangePublished = events
@@ -87,7 +94,7 @@ export function buildMonthlyExportPayload({
         Boolean(ev?.published) &&
         ev?.dateIso &&
         ev.dateIso >= todayIso &&
-        ev.dateIso <= endIso
+        ev.dateIso <= endIso,
     )
     .sort(compareScheduleEvents);
 
@@ -101,13 +108,13 @@ export function buildMonthlyExportPayload({
     }
 
     const activeAssignments = (ev.assignments || []).filter(
-      (person) => person?.name && person.changeStatus !== "DECLINED"
+      (person) => person?.name && person.changeStatus !== "DECLINED",
     );
     const assignedNames = activeAssignments.map((person) =>
-      String(person.name).trim()
+      String(person.name).trim(),
     );
     const declinedCount = (ev.assignments || []).filter(
-      (person) => person?.changeStatus === "DECLINED"
+      (person) => person?.changeStatus === "DECLINED",
     ).length;
 
     const computedFree =
@@ -166,7 +173,11 @@ function pillsForSchedule(item) {
   }));
 
   if (item.isOpenForVolunteering) {
-    const slots = countLabel(item.remainingSlots, "vaga aberta", "vagas abertas");
+    const slots = countLabel(
+      item.remainingSlots,
+      "vaga aberta",
+      "vagas abertas",
+    );
     pills.push({
       text: pills.length > 0 ? `+ ${slots}` : slots,
       tone: PILL.OPEN_SLOT,
@@ -182,13 +193,15 @@ function pillsForSchedule(item) {
 
 function toDocument(payload) {
   const hasOpenSchedules = payload.openSchedulesCount > 0;
-  const chips = [{ text: countLabel(payload.totalSchedules, "escala", "escalas") }];
+  const chips = [
+    { text: countLabel(payload.totalSchedules, "escala", "escalas") },
+  ];
   if (hasOpenSchedules) {
     chips.push({
       text: countLabel(
         payload.openSchedulesCount,
         "aberta para voluntariar",
-        "abertas para voluntariar"
+        "abertas para voluntariar",
       ),
       tone: PILL.OPEN,
     });
@@ -199,7 +212,9 @@ function toDocument(payload) {
       eyebrow: "ESCALA",
       title: payload.scopeTitle,
       period: payload.periodLabel,
-      note: payload.filterHint ? `Filtro aplicado: "${payload.filterHint}"` : "",
+      note: payload.filterHint
+        ? `Filtro aplicado: "${payload.filterHint}"`
+        : "",
       chips,
     },
     legend: hasOpenSchedules
@@ -211,8 +226,11 @@ function toDocument(payload) {
     days: payload.days.map((day) => ({
       dateIso: day.dateIso,
       weekdayLabel: day.weekdayLabel,
+      tone: day.items.every((item) => item.isOpenForVolunteering)
+        ? DAY_TONE.OPEN
+        : undefined,
       items: day.items.map((item) => ({
-        time: item.time,
+        lead: { value: item.time },
         title: item.title,
         subtitle: payload.hasMultipleMinistries ? item.ministryName : "",
         isOpen: item.isOpenForVolunteering,

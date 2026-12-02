@@ -1,12 +1,15 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Outfit } from "next/font/google";
 import { BrandSplash } from "@/components/splash/BrandSplash";
 import { ToastProvider } from "@/components/ui/ToastProvider";
 import { SPLASH_INIT_SCRIPT } from "@/lib/brandSplash";
 import { SITE_URL } from "@/lib/siteUrl";
+import appleTouchIcon from "../../public/icons/apple-touch-icon.png";
+import shareIcon from "../../public/icons/icon-192.png";
+import tabIcon from "./icon.svg";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const outfit = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
 });
 
@@ -30,7 +33,7 @@ export const metadata = {
     siteName: "Servus",
     images: [
       {
-        url: "/icons/icon-192.png",
+        url: shareIcon.src,
         width: 192,
         height: 192,
         alt: "Servus",
@@ -47,8 +50,8 @@ export const metadata = {
     statusBarStyle: "black-translucent",
   },
   icons: {
-    icon: { url: "/icon.svg?v=servus", type: "image/svg+xml", sizes: "any" },
-    apple: "/icons/apple-touch-icon.png?v=servus",
+    icon: { url: tabIcon.src, type: "image/svg+xml", sizes: "any" },
+    apple: appleTouchIcon.src,
   },
 };
 
@@ -62,7 +65,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={`${outfit.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <head>
