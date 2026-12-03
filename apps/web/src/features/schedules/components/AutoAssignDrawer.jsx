@@ -277,8 +277,7 @@ export function AutoAssignDrawer({ schedules = [], onClose }) {
               <p className={styles.intro}>
                 Selecione as escalas e quantas pessoas cada uma deve ter. O
                 sistema escolhe quem está disponível no dia e período, respeita
-                as ausências e evita repetir a mesma pessoa no mesmo dia. Quem
-                já está escalado conta no total.
+                as ausências e evita repetir a mesma pessoa no mesmo dia.
               </p>
 
               {schedules.length === 0 ? (
