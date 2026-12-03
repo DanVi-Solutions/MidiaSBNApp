@@ -1,6 +1,7 @@
 import {
   APP_TIME_ZONE,
   buildIsoDateTimeInZone,
+  normalizeWallTime,
 } from "../../schedules/utils/scheduleDates.js";
 
 function parseIsoParts(iso) {
@@ -146,6 +147,137 @@ export function buildZonedStartOfDayIso(isoDate, timeZone = APP_TIME_ZONE) {
   }
 
   return buildIsoDateTimeInZone(cleanDate, "00:00", timeZone);
+}
+
+export function buildZonedDateTimeIso(
+  isoDate,
+  wallTime,
+  timeZone = APP_TIME_ZONE
+) {
+  const cleanDate = String(isoDate ?? "").trim();
+  const cleanTime = normalizeWallTime(wallTime);
+  if (!parseIsoParts(cleanDate) || !cleanTime) return "";
+
+  const TemporalApi = getTemporalApi();
+  if (TemporalApi?.PlainDate && TemporalApi?.PlainTime) {
+    try {
+      return TemporalApi.PlainDate.from(cleanDate)
+        .toZonedDateTime({
+          timeZone,
+          plainTime: TemporalApi.PlainTime.from(cleanTime),
+        })
+        .toString({ timeZoneName: "never" });
+    } catch {
+      // Fallback below
+    }
+  }
+
+  return buildIsoDateTimeInZone(cleanDate, cleanTime, timeZone);
+}
+
+function diffMinutesBetweenIso(startAt, endAt) {
+  const TemporalApi = getTemporalApi();
+  if (TemporalApi?.Instant && startAt && endAt) {
+    try {
+      const start = TemporalApi.Instant.from(startAt);
+      const end = TemporalApi.Instant.from(endAt);
+      const dur = start.until(end, { largestUnit: "minute", smallestUnit: "minute" });
+      return Math.max(0, Math.round(dur.minutes));
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const startMs = Date.parse(startAt);
+  const endMs = Date.parse(endAt);
+  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
+    return 0;
+  }
+  return Math.max(0, Math.round((endMs - startMs) / 60_000));
+}
+
+export function formatMinutesDurationPtBr(totalMinutes) {
+  const safeMins = Math.max(0, Math.round(Number(totalMinutes) || 0));
+  const days = Math.floor(safeMins / 1440);
+  const hours = Math.floor((safeMins % 1440) / 60);
+  const minutes = safeMins % 60;
+
+  if (days > 0 && hours === 0 && minutes === 0) {
+    return formatDurationDaysPtBr(days);
+  }
+
+  const durationParts = {
+    ...(days > 0 ? { days } : {}),
+    ...(hours > 0 ? { hours } : {}),
+    ...(minutes > 0 || (days === 0 && hours === 0) ? { minutes } : {}),
+  };
+
+  if (typeof Intl !== "undefined" && typeof Intl.DurationFormat === "function") {
+    try {
+      const formatter = new Intl.DurationFormat("pt-BR", { style: "short" });
+      return formatter.format(durationParts);
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const fallback = [];
+  if (days > 0) fallback.push(`${days} ${days === 1 ? "dia" : "dias"}`);
+  if (hours > 0) fallback.push(`${hours} h`);
+  if (minutes > 0 || fallback.length === 0) fallback.push(`${minutes} min`);
+  return fallback.join(", ");
+}
+
+export function formatIntervalDurationPtBr({ startAt, endAt, isFullDay, days }) {
+  if (isFullDay) {
+    return formatDurationDaysPtBr(days);
+  }
+  return formatMinutesDurationPtBr(diffMinutesBetweenIso(startAt, endAt));
+}
+
+export function formatTotalUnavailableDurationPtBr(exceptions) {
+  if (!Array.isArray(exceptions) || exceptions.length === 0) {
+    return formatDurationDaysPtBr(0);
+  }
+
+  const intervals = exceptions
+    .map((item) => ({
+      startMs: Date.parse(item?.startAt),
+      endMs: Date.parse(item?.endAt),
+    }))
+    .filter(
+      (span) =>
+        !Number.isNaN(span.startMs) &&
+        !Number.isNaN(span.endMs) &&
+        span.endMs > span.startMs
+    )
+    .sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
+
+  if (intervals.length === 0) {
+    return formatDurationDaysPtBr(countUniqueUnavailableDays(exceptions));
+  }
+
+  const merged = [];
+  for (const span of intervals) {
+    const last = merged.at(-1);
+    if (!last || span.startMs > last.endMs) {
+      merged.push({ ...span });
+    } else if (span.endMs > last.endMs) {
+      last.endMs = span.endMs;
+    }
+  }
+
+  const totalMinutes = merged.reduce(
+    (sum, span) => sum + Math.round((span.endMs - span.startMs) / 60_000),
+    0
+  );
+
+  const allFullDay = exceptions.every((item) => item?.isFullDay);
+  if (allFullDay && totalMinutes > 0 && totalMinutes % 1440 === 0) {
+    return formatDurationDaysPtBr(totalMinutes / 1440);
+  }
+
+  return formatMinutesDurationPtBr(totalMinutes);
 }
 
 export function formatDateTimePtBrInZone(

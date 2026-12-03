@@ -542,40 +542,92 @@ export function ScheduleFormDrawer({
   }, [availableMemberMeta, event, isEditing, participants]);
 
   const candidatesDateIso = isEditing ? formDateIso : dateSlots[0]?.value || "";
-  const candidatesTime = isEditing
-    ? formTime
-    : normalizeWallTime(timeSlots[0]?.value) || "19:00";
+  const candidateTimes = useMemo(() => {
+    if (isEditing) {
+      const normalized = normalizeWallTime(formTime);
+      return normalized ? [normalized] : [];
+    }
+    const valid = [
+      ...new Set(
+        timeSlots.map((slot) => normalizeWallTime(slot.value)).filter(Boolean)
+      ),
+    ];
+    return valid.length > 0 ? valid : ["19:00"];
+  }, [formTime, isEditing, timeSlots]);
 
-  const candidatesScheduleAt =
-    showMemberSelector && singleMemberMinistryId && candidatesDateIso && candidatesTime
-      ? buildIsoDateTimeInZone(candidatesDateIso, candidatesTime, APP_TIME_ZONE)
-      : "";
+  const candidateScheduleAts = useMemo(() => {
+    if (!showMemberSelector || !singleMemberMinistryId || !candidatesDateIso) {
+      return [];
+    }
+    return [
+      ...new Set(
+        candidateTimes
+          .map((time) =>
+            buildIsoDateTimeInZone(candidatesDateIso, time, APP_TIME_ZONE)
+          )
+          .filter(Boolean)
+      ),
+    ];
+  }, [
+    candidateTimes,
+    candidatesDateIso,
+    showMemberSelector,
+    singleMemberMinistryId,
+  ]);
+
+  const candidateScheduleAtsKey = candidateScheduleAts.join("|");
 
   useEffect(() => {
-    if (!candidatesScheduleAt || !singleMemberMinistryId) return undefined;
+    if (!candidateScheduleAtsKey || !singleMemberMinistryId) return undefined;
+    const scheduleAts = candidateScheduleAtsKey.split("|");
     let active = true;
     const timer = window.setTimeout(async () => {
-      const res = await getScheduleCandidates({
-        departmentId: singleMemberMinistryId,
-        scheduleAt: candidatesScheduleAt,
-      });
+      const responses = await Promise.all(
+        scheduleAts.map((scheduleAt) =>
+          getScheduleCandidates({
+            departmentId: singleMemberMinistryId,
+            scheduleAt,
+          })
+        )
+      );
       if (!active) return;
       setIsLoadingAvailableMembers(false);
-      if (res.ok && Array.isArray(res.data)) {
-        setAvailableMemberMeta(
-          Object.fromEntries(
-            res.data
-              .filter((item) => item?.credential?.id)
-              .map((item) => [item.credential.id, item])
-          )
-        );
+      const mergedById = new Map();
+      for (const res of responses) {
+        if (!res.ok || !Array.isArray(res.data)) continue;
+        for (const item of res.data) {
+          const credId = item?.credential?.id;
+          if (!credId) continue;
+          const prev = mergedById.get(credId);
+          if (!prev) {
+            mergedById.set(credId, { ...item });
+          } else {
+            const hasWeeklyAvailability =
+              Boolean(prev.hasWeeklyAvailability) &&
+              Boolean(item.hasWeeklyAvailability);
+            const isUnavailable =
+              Boolean(prev.isUnavailable) || Boolean(item.isUnavailable);
+            mergedById.set(credId, {
+              ...prev,
+              hasWeeklyAvailability,
+              isUnavailable,
+              available: hasWeeklyAvailability && !isUnavailable,
+              worshipConflict:
+                Boolean(prev.worshipConflict) || Boolean(item.worshipConflict),
+              worshipService: prev.worshipService ?? item.worshipService ?? null,
+            });
+          }
+        }
+      }
+      if (mergedById.size > 0) {
+        setAvailableMemberMeta(Object.fromEntries(mergedById));
       }
     }, CANDIDATES_DEBOUNCE);
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [candidatesScheduleAt, singleMemberMinistryId]);
+  }, [candidateScheduleAtsKey, singleMemberMinistryId]);
 
   const visibleMembers = useMemo(() => {
     if (!singleMemberMinistryId) return [];

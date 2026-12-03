@@ -36,13 +36,17 @@ import {
 import {
   compareIsoDates,
   countInclusiveDays,
-  countUniqueUnavailableDays,
   formatCalendarDatePtBr,
   formatDateTimePtBrInZone,
   formatDurationDaysPtBr,
+  formatIntervalDurationPtBr,
+  formatTotalUnavailableDurationPtBr,
 } from "@/features/availability/utils/calendarDates";
-import { getTodayIsoInZone } from "@/features/schedules/utils/scheduleDates";
-import { isAtLeast, ROLES } from "@/lib/roles";
+import {
+  getTodayIsoInZone,
+  normalizeWallTime,
+} from "@/features/schedules/utils/scheduleDates";
+import { isAdmin } from "@/lib/roles";
 import { WORSHIP_SERVICE_OPTIONS } from "@/lib/worshipServices";
 import { AvailabilitySkeleton } from "./AvailabilitySkeleton";
 import styles from "./AvailabilityView.module.css";
@@ -133,7 +137,7 @@ export function AvailabilityView() {
     setUnsavedChangesNotice,
   } = usePrivateWorkspace();
   const toast = useToast();
-  const isAvailabilityRestricted = isAtLeast(currentUser, ROLES.GENERAL_MANAGER);
+  const isAvailabilityRestricted = isAdmin(currentUser);
 
   const weeklyHeadingId = useId();
   const worshipHeadingId = useId();
@@ -141,6 +145,9 @@ export function AvailabilityView() {
   const singleDateId = useId();
   const rangeStartId = useId();
   const rangeEndId = useId();
+  const startTimeId = useId();
+  const endTimeId = useId();
+  const timeHintId = useId();
   const reasonInputId = useId();
   const reasonHintId = useId();
   const formErrorId = useId();
@@ -148,6 +155,8 @@ export function AvailabilityView() {
   const singleDateRef = useRef(null);
   const rangeStartRef = useRef(null);
   const rangeEndRef = useRef(null);
+  const startTimeRef = useRef(null);
+  const endTimeRef = useRef(null);
   const announceTimerRef = useRef(null);
   const hasLoadedRef = useRef(false);
   const fetchSeqRef = useRef(0);
@@ -173,10 +182,13 @@ export function AvailabilityView() {
   const [singleDate, setSingleDate] = useState("");
   const [rangeStart, setRangeStart] = useState("");
   const [rangeEnd, setRangeEnd] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
   const [reason, setReason] = useState("");
   const [editingException, setEditingException] = useState(null);
   const [exceptions, setExceptions] = useState([]);
   const [formError, setFormError] = useState("");
+  const [errorField, setErrorField] = useState("");
   const [isSubmittingException, setIsSubmittingException] = useState(false);
   const [deletingExceptionId, setDeletingExceptionId] = useState("");
   const [conflictNotice, setConflictNotice] = useState(null);
@@ -346,14 +358,37 @@ export function AvailabilityView() {
     deletingExceptionIdRef.current = deletingExceptionId;
   }, [deletingExceptionId]);
 
-  const rangePreviewDays = useMemo(() => {
-    if (exceptionMode !== "range" || !rangeStart || !rangeEnd) return null;
-    if (compareIsoDates(rangeEnd, rangeStart) < 0) return null;
-    return countInclusiveDays(rangeStart, rangeEnd);
-  }, [exceptionMode, rangeStart, rangeEnd]);
+  const previewDurationLabel = useMemo(() => {
+    const startIso = exceptionMode === "single" ? singleDate : rangeStart;
+    const endIso = exceptionMode === "single" ? singleDate : rangeEnd;
+    if (!startIso || !endIso || compareIsoDates(endIso, startIso) < 0) {
+      return "";
+    }
 
-  const totalUnavailableDays = useMemo(
-    () => countUniqueUnavailableDays(exceptions),
+    const cleanStart = normalizeWallTime(startTime);
+    const cleanEnd = normalizeWallTime(endTime);
+    const hasAnyTime = Boolean(startTime.trim() || endTime.trim());
+
+    if (hasAnyTime) {
+      if (!cleanStart || !cleanEnd) return "";
+      const { startAt, endAt } = buildUnavailabilityRangeIso(
+        startIso,
+        endIso,
+        cleanStart,
+        cleanEnd
+      );
+      if (!startAt || !endAt || Date.parse(endAt) <= Date.parse(startAt)) {
+        return "";
+      }
+      return formatIntervalDurationPtBr({ startAt, endAt, isFullDay: false });
+    }
+
+    if (exceptionMode === "single") return "";
+    return formatDurationDaysPtBr(countInclusiveDays(startIso, endIso));
+  }, [exceptionMode, singleDate, rangeStart, rangeEnd, startTime, endTime]);
+
+  const totalUnavailableLabel = useMemo(
+    () => formatTotalUnavailableDurationPtBr(exceptions),
     [exceptions]
   );
 
@@ -364,19 +399,28 @@ export function AvailabilityView() {
     }));
   };
 
+  const clearFormError = () => {
+    if (formError) setFormError("");
+    if (errorField) setErrorField("");
+  };
+
   const resetExceptionForm = () => {
     setEditingException(null);
     setExceptionMode("single");
     setSingleDate("");
     setRangeStart("");
     setRangeEnd("");
+    setStartTime("");
+    setEndTime("");
     setReason("");
     setFormError("");
+    setErrorField("");
   };
 
   const handleModeChange = (nextMode) => {
     setExceptionMode(nextMode);
     setFormError("");
+    setErrorField("");
     announce("");
   };
 
@@ -393,8 +437,11 @@ export function AvailabilityView() {
       setRangeEnd(item.endDate);
       setSingleDate("");
     }
+    setStartTime(item.isFullDay ? "" : item.startTime || "");
+    setEndTime(item.isFullDay ? "" : item.endTime || "");
     setReason(item.reason || "");
     setFormError("");
+    setErrorField("");
 
     window.requestAnimationFrame(() => {
       if (item.mode === "single") {
@@ -429,92 +476,163 @@ export function AvailabilityView() {
     event.preventDefault();
     if (isSubmittingException || isLoading || Boolean(loadError)) return;
 
+    const failValidation = (msg, field, ref) => {
+      setFormError(msg);
+      setErrorField(field);
+      announce(msg);
+      toast.error(msg);
+      ref?.current?.focus();
+    };
+
     let startIso = "";
     let endIso = "";
 
     if (exceptionMode === "single") {
       if (!singleDate) {
-        const msg = "Selecione uma data específica para adicionar.";
-        setFormError(msg);
-        announce(msg);
-        toast.error(msg);
-        singleDateRef.current?.focus();
+        failValidation(
+          "Selecione uma data específica para adicionar.",
+          "singleDate",
+          singleDateRef
+        );
         return;
       }
       startIso = singleDate;
       endIso = singleDate;
     } else {
       if (!rangeStart) {
-        const msg = "Informe a data de início do período indisponível.";
-        setFormError(msg);
-        announce(msg);
-        toast.error(msg);
-        rangeStartRef.current?.focus();
+        failValidation(
+          "Informe a data de início do período indisponível.",
+          "rangeStart",
+          rangeStartRef
+        );
         return;
       }
       if (!rangeEnd) {
-        const msg = "Informe a data de término do período indisponível.";
-        setFormError(msg);
-        announce(msg);
-        toast.error(msg);
-        rangeEndRef.current?.focus();
+        failValidation(
+          "Informe a data de término do período indisponível.",
+          "rangeEnd",
+          rangeEndRef
+        );
         return;
       }
       if (compareIsoDates(rangeEnd, rangeStart) < 0) {
-        const msg =
-          "A data de término deve ser igual ou posterior à data de início.";
-        setFormError(msg);
-        announce(msg);
-        toast.error(msg);
-        rangeEndRef.current?.focus();
+        failValidation(
+          "A data de término deve ser igual ou posterior à data de início.",
+          "rangeEnd",
+          rangeEndRef
+        );
         return;
       }
       startIso = rangeStart;
       endIso = rangeEnd;
     }
 
+    const hasStartTime = Boolean(startTime.trim());
+    const hasEndTime = Boolean(endTime.trim());
+    if (hasStartTime && !hasEndTime) {
+      failValidation(
+        "Informe também o horário de término, ou deixe os dois horários em branco para o dia inteiro.",
+        "endTime",
+        endTimeRef
+      );
+      return;
+    }
+    if (!hasStartTime && hasEndTime) {
+      failValidation(
+        "Informe também o horário de início, ou deixe os dois horários em branco para o dia inteiro.",
+        "startTime",
+        startTimeRef
+      );
+      return;
+    }
+
+    const cleanStartTime = hasStartTime ? normalizeWallTime(startTime) : "";
+    const cleanEndTime = hasEndTime ? normalizeWallTime(endTime) : "";
+    if (hasStartTime && !cleanStartTime) {
+      failValidation(
+        "Informe um horário de início válido.",
+        "startTime",
+        startTimeRef
+      );
+      return;
+    }
+    if (hasEndTime && !cleanEndTime) {
+      failValidation(
+        "Informe um horário de término válido.",
+        "endTime",
+        endTimeRef
+      );
+      return;
+    }
+
+    const rangeIso = buildUnavailabilityRangeIso(
+      startIso,
+      endIso,
+      cleanStartTime,
+      cleanEndTime
+    );
+    const nextStartMs = Date.parse(rangeIso.startAt);
+    const nextEndMs = Date.parse(rangeIso.endAt);
+
+    if (
+      Number.isNaN(nextStartMs) ||
+      Number.isNaN(nextEndMs) ||
+      nextEndMs <= nextStartMs
+    ) {
+      failValidation(
+        "O horário de término deve ser posterior ao horário de início.",
+        "endTime",
+        endTimeRef
+      );
+      return;
+    }
+
     if (compareIsoDates(endIso, todayIso) < 0) {
-      const msg =
+      failValidation(
         exceptionMode === "single"
           ? "Não é possível registrar uma data que já passou."
-          : "A data de término não pode estar no passado.";
-      setFormError(msg);
-      announce(msg);
-      toast.error(msg);
-      if (exceptionMode === "single") {
-        singleDateRef.current?.focus();
-      } else {
-        rangeEndRef.current?.focus();
-      }
+          : "A data de término não pode estar no passado.",
+        exceptionMode === "single" ? "singleDate" : "rangeEnd",
+        exceptionMode === "single" ? singleDateRef : rangeEndRef
+      );
+      return;
+    }
+
+    if (nextEndMs <= Date.now()) {
+      failValidation(
+        "O horário de término precisa estar no futuro.",
+        "endTime",
+        endTimeRef
+      );
       return;
     }
 
     const isDuplicate = exceptions.some(
       (item) =>
         item.id !== editingException?.id &&
-        item.startDate === startIso &&
-        item.endDate === endIso
+        Date.parse(item.startAt) === nextStartMs &&
+        Date.parse(item.endAt) === nextEndMs
     );
     if (isDuplicate) {
-      const msg = "Esta data ou período já está registrado.";
-      setFormError(msg);
-      announce(msg);
-      toast.error(msg);
+      failValidation(
+        "Esta data ou período com esse horário já está registrado.",
+        exceptionMode === "single" ? "singleDate" : "rangeStart",
+        exceptionMode === "single" ? singleDateRef : rangeStartRef
+      );
       return;
     }
 
     const trimmedReason = reason.trim();
-    const rangeIso = buildUnavailabilityRangeIso(startIso, endIso);
 
     if (editingException) {
-      const datesChanged =
-        startIso !== editingException.startDate ||
-        endIso !== editingException.endDate;
+      const rangeChanged =
+        Date.parse(editingException.startAt) !== nextStartMs ||
+        Date.parse(editingException.endAt) !== nextEndMs;
       const prevReason = (editingException.reason || "").trim();
       const reasonChanged = trimmedReason !== prevReason;
 
       const patch = {};
-      if (datesChanged) {
+      if (rangeChanged) {
         patch.startAt = rangeIso.startAt;
         patch.endAt = rangeIso.endAt;
       }
@@ -528,6 +646,7 @@ export function AvailabilityView() {
       }
 
       setFormError("");
+      setErrorField("");
       setIsSubmittingException(true);
       const result = await updateUnavailability(editingException.id, patch);
       setIsSubmittingException(false);
@@ -562,6 +681,7 @@ export function AvailabilityView() {
     }
 
     setFormError("");
+    setErrorField("");
     setIsSubmittingException(true);
     const result = await createUnavailability({
       startAt: rangeIso.startAt,
@@ -589,22 +709,27 @@ export function AvailabilityView() {
       );
     }
 
-    const days = formatted?.days ?? countInclusiveDays(startIso, endIso);
-    const savedStartIso = formatted?.startDate ?? startIso;
-    const savedEndIso = formatted?.endDate ?? endIso;
-    const savedMode = formatted?.mode ?? exceptionMode;
-
     setSingleDate("");
     setRangeStart("");
     setRangeEnd("");
+    setStartTime("");
+    setEndTime("");
     setReason("");
+    setErrorField("");
     applySavedConflictNotice(result.data);
     notifySchedulesChanged();
 
+    const displayLabel = formatted
+      ? formatExceptionDisplay(formatted)
+      : formatCalendarDatePtBr(startIso);
+    const durationSummary = formatted
+      ? formatIntervalDurationPtBr(formatted)
+      : formatDurationDaysPtBr(countInclusiveDays(startIso, endIso));
+
     const successMsg =
-      savedMode === "single"
-        ? `Indisponibilidade registrada: ${formatCalendarDatePtBr(savedStartIso)} (${formatDurationDaysPtBr(days)}).`
-        : `Período indisponível registrado: ${formatCalendarDatePtBr(savedStartIso)} até ${formatCalendarDatePtBr(savedEndIso)} (${formatDurationDaysPtBr(days)}).`;
+      (formatted?.mode ?? exceptionMode) === "single"
+        ? `Indisponibilidade registrada: ${displayLabel} (${durationSummary}).`
+        : `Período indisponível registrado: ${displayLabel} (${durationSummary}).`;
     announce(successMsg);
     toast.success(successMsg);
   };
@@ -682,7 +807,11 @@ export function AvailabilityView() {
   };
 
   const hasError = Boolean(formError);
-  const missingRangeStart = exceptionMode === "range" && !rangeStart;
+  const singleDateHasError = hasError && errorField === "singleDate";
+  const rangeStartHasError = hasError && errorField === "rangeStart";
+  const rangeEndHasError = hasError && errorField === "rangeEnd";
+  const startTimeHasError = hasError && errorField === "startTime";
+  const endTimeHasError = hasError && errorField === "endTime";
   const isEditing = Boolean(editingException);
 
   if (isAvailabilityRestricted) {
@@ -697,9 +826,9 @@ export function AvailabilityView() {
 
         <div className={styles.restrictedCard}>
           <p className={styles.restrictedTitle}>
-            A página de disponibilidade é destinada apenas a membros
-            voluntários, responsáveis das escalas e gerentes de ministério.
-            Contas de Administrador e Líder Geral são exclusivas para gestão e
+            A página de disponibilidade é destinada a membros voluntários,
+            responsáveis das escalas, gerentes de ministério e líderes gerais.
+            Contas de Administrador e Desenvolvedor são exclusivas para gestão e
             não entram na escala.
           </p>
           <div className={styles.restrictedActions}>
@@ -941,7 +1070,7 @@ export function AvailabilityView() {
               {exceptions.length > 0 && (
                 <span className={styles.totalDurationBadge}>
                   Tempo total indisponível:{" "}
-                  <strong>{formatDurationDaysPtBr(totalUnavailableDays)}</strong>
+                  <strong>{totalUnavailableLabel}</strong>
                 </span>
               )}
             </div>
@@ -1077,38 +1206,22 @@ export function AvailabilityView() {
                       name="singleDate"
                       type="date"
                       value={singleDate}
-                      min={todayIso}
+                      min={isEditing ? undefined : todayIso}
                       required
                       disabled={isSubmittingException}
-                      aria-invalid={hasError ? "true" : "false"}
-                      aria-describedby={hasError ? formErrorId : undefined}
+                      aria-invalid={singleDateHasError ? "true" : "false"}
+                      aria-describedby={
+                        singleDateHasError ? formErrorId : undefined
+                      }
                       className={`${styles.dateInput} ${
-                        hasError ? styles.dateInputError : ""
+                        singleDateHasError ? styles.dateInputError : ""
                       }`}
                       onChange={(event) => {
                         setSingleDate(event.currentTarget.value);
-                        if (formError) setFormError("");
+                        clearFormError();
                       }}
                     />
                   </div>
-
-                  <button
-                    type="submit"
-                    className={styles.addExceptionButton}
-                    disabled={isSubmittingException}
-                    aria-busy={isSubmittingException}
-                  >
-                    {isEditing ? <CheckIcon /> : <PlusIcon />}
-                    <span>
-                      {isSubmittingException
-                        ? isEditing
-                          ? "Atualizando..."
-                          : "Adicionando..."
-                        : isEditing
-                          ? "Salvar data"
-                          : "Adicionar data"}
-                    </span>
-                  </button>
                 </div>
               ) : (
                 <div className={styles.inputsRow}>
@@ -1131,20 +1244,16 @@ export function AvailabilityView() {
                       min={isEditing ? undefined : todayIso}
                       required
                       disabled={isSubmittingException}
-                      aria-invalid={
-                        hasError && missingRangeStart ? "true" : "false"
-                      }
+                      aria-invalid={rangeStartHasError ? "true" : "false"}
                       aria-describedby={
-                        hasError && missingRangeStart ? formErrorId : undefined
+                        rangeStartHasError ? formErrorId : undefined
                       }
                       className={`${styles.dateInput} ${
-                        hasError && missingRangeStart
-                          ? styles.dateInputError
-                          : ""
+                        rangeStartHasError ? styles.dateInputError : ""
                       }`}
                       onChange={(event) => {
                         setRangeStart(event.currentTarget.value);
-                        if (formError) setFormError("");
+                        clearFormError();
                       }}
                     />
                   </div>
@@ -1162,30 +1271,93 @@ export function AvailabilityView() {
                       name="rangeEnd"
                       type="date"
                       value={rangeEnd}
-                      min={rangeStart || todayIso}
+                      min={rangeStart || (isEditing ? undefined : todayIso)}
                       required
                       disabled={isSubmittingException}
-                      aria-invalid={
-                        hasError && !missingRangeStart ? "true" : "false"
-                      }
+                      aria-invalid={rangeEndHasError ? "true" : "false"}
                       aria-describedby={
-                        hasError && !missingRangeStart ? formErrorId : undefined
+                        rangeEndHasError ? formErrorId : undefined
                       }
                       className={`${styles.dateInput} ${
-                        hasError && !missingRangeStart
-                          ? styles.dateInputError
-                          : ""
+                        rangeEndHasError ? styles.dateInputError : ""
                       }`}
                       onChange={(event) => {
                         setRangeEnd(event.currentTarget.value);
-                        if (formError) setFormError("");
+                        clearFormError();
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className={styles.timeSection}>
+                <div className={styles.inputsRow}>
+                  <div className={styles.timeField}>
+                    <div className={styles.fieldLabelRow}>
+                      <label
+                        htmlFor={startTimeId}
+                        className={styles.dateLabel}
+                      >
+                        Horário de início
+                      </label>
+                      <span className={styles.optionalTag}>Opcional</span>
+                    </div>
+                    <input
+                      ref={startTimeRef}
+                      id={startTimeId}
+                      name="startTime"
+                      type="time"
+                      value={startTime}
+                      disabled={isSubmittingException}
+                      aria-invalid={startTimeHasError ? "true" : "false"}
+                      aria-describedby={
+                        startTimeHasError
+                          ? `${timeHintId} ${formErrorId}`
+                          : timeHintId
+                      }
+                      className={`${styles.timeInput} ${
+                        startTimeHasError ? styles.dateInputError : ""
+                      }`}
+                      onChange={(event) => {
+                        setStartTime(event.currentTarget.value);
+                        clearFormError();
                       }}
                     />
                   </div>
 
-                  {rangePreviewDays !== null && (
+                  <div className={styles.timeField}>
+                    <div className={styles.fieldLabelRow}>
+                      <label htmlFor={endTimeId} className={styles.dateLabel}>
+                        Horário de término
+                      </label>
+                      <span className={styles.optionalTag}>Opcional</span>
+                    </div>
+                    <input
+                      ref={endTimeRef}
+                      id={endTimeId}
+                      name="endTime"
+                      type="time"
+                      value={endTime}
+                      disabled={isSubmittingException}
+                      aria-invalid={endTimeHasError ? "true" : "false"}
+                      aria-describedby={
+                        endTimeHasError
+                          ? `${timeHintId} ${formErrorId}`
+                          : timeHintId
+                      }
+                      className={`${styles.timeInput} ${
+                        endTimeHasError ? styles.dateInputError : ""
+                      }`}
+                      onChange={(event) => {
+                        setEndTime(event.currentTarget.value);
+                        clearFormError();
+                      }}
+                    />
+                  </div>
+
+                  {previewDurationLabel && (
                     <span className={styles.previewBadge}>
-                      {formatDurationDaysPtBr(rangePreviewDays)}
+                      {previewDurationLabel}
                     </span>
                   )}
 
@@ -1202,12 +1374,21 @@ export function AvailabilityView() {
                           ? "Atualizando..."
                           : "Adicionando..."
                         : isEditing
-                          ? "Salvar período"
-                          : "Adicionar período"}
+                          ? exceptionMode === "single"
+                            ? "Salvar data"
+                            : "Salvar período"
+                          : exceptionMode === "single"
+                            ? "Adicionar data"
+                            : "Adicionar período"}
                     </span>
                   </button>
                 </div>
-              )}
+
+                <p id={timeHintId} className={styles.fieldHint}>
+                  Opcional — deixe os horários em branco para marcar o dia
+                  inteiro.
+                </p>
+              </div>
 
               <div className={styles.reasonField}>
                 <div className={styles.fieldLabelRow}>
@@ -1256,7 +1437,15 @@ export function AvailabilityView() {
               >
                 {exceptions.map((item) => {
                   const formattedDate = formatExceptionDisplay(item);
-                  const durationLabel = formatDurationDaysPtBr(item.days);
+                  const durationLabel = formatIntervalDurationPtBr(item);
+                  const typeLabel =
+                    item.mode === "single"
+                      ? item.isFullDay
+                        ? "Dia inteiro"
+                        : "Data e horário"
+                      : item.isFullDay
+                        ? "Período"
+                        : "Período e horário";
                   const isDeletingItem = deletingExceptionId === item.id;
                   const isBeingEdited = editingException?.id === item.id;
 
@@ -1273,9 +1462,7 @@ export function AvailabilityView() {
                             {formattedDate}
                           </span>
                           <span className={styles.exceptionTypeBadge}>
-                            {item.mode === "single"
-                              ? "Data específica"
-                              : "Período"}
+                            {typeLabel}
                           </span>
                         </div>
                         {item.reason && (

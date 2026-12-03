@@ -162,6 +162,19 @@ export const notificationsRepository = {
     );
   },
 
+  everyoneWhoFillsAvailability() {
+    return ids(
+      prisma.credential.findMany({
+        where: {
+          status: { in: RECIPIENT_STATUSES },
+          role: { notIn: ["DEVELOPER", "ADMINISTRATOR"] },
+          departments: { some: { pending: false } },
+        },
+        select: { id: true },
+      }),
+    );
+  },
+
   membersOf(departmentId) {
     return ids(
       prisma.credential.findMany({

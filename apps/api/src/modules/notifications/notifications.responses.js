@@ -26,6 +26,7 @@ const notificationType = z
     "DEMAND_COMPLETED",
     "DEMAND_REOPENED",
     "DEMAND_DELETED",
+    "AVAILABILITY_UPDATE_REMINDER",
   ])
   .meta({ description: "O que originou o aviso. Útil para escolher ícone ou cor no frontend." });
 

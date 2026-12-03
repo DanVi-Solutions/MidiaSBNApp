@@ -111,6 +111,10 @@ export const autoAssignBody = z.object({
   dryRun: z.boolean().default(false).meta({
     description: "`true` só calcula e devolve a proposta, sem salvar. Use para mostrar uma prévia ao usuário.",
   }),
+  includeSelf: z.boolean().default(false).meta({
+    description:
+      "Quando `true`, inclui a própria pessoa logada na distribuição automática (aplicável a `GENERAL_MANAGER` e `DEPARTMENT_MANAGER`).",
+  }),
   seed: z
     .number()
     .int()

@@ -478,7 +478,14 @@
   gap: 0.8rem;
 }
 
-.dateField {
+.timeSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.dateField,
+.timeField {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -490,9 +497,9 @@
   color: var(--ink-secondary);
 }
 
-.dateInput {
+.dateInput,
+.timeInput {
   min-height: 44px;
-  min-width: 190px;
   padding: 0.5rem 0.85rem;
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
@@ -503,7 +510,16 @@
   transition: border-color 0.16s ease;
 }
 
-.dateInput:focus-visible {
+.dateInput {
+  min-width: 190px;
+}
+
+.timeInput {
+  min-width: 155px;
+}
+
+.dateInput:focus-visible,
+.timeInput:focus-visible {
   outline: 2px solid var(--ink-primary);
   outline-offset: 1px;
 }
@@ -620,6 +636,10 @@
 }
 
 @media (max-width: 639px) {
+  .worshipOptions {
+    grid-template-columns: 1fr;
+  }
+
   .modeFieldset {
     display: flex;
     width: 100%;
@@ -639,12 +659,14 @@
     align-items: stretch;
   }
 
-  .dateField {
+  .dateField,
+  .timeField {
     width: 100%;
     min-width: 0;
   }
 
-  .dateInput {
+  .dateInput,
+  .timeInput {
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -1062,6 +1084,7 @@
   .slotControl,
   .modeOption,
   .dateInput,
+  .timeInput,
   .reasonInput,
   .addExceptionButton,
   .cancelEditButton,

@@ -12,6 +12,7 @@ import {
   UsersIcon,
 } from "@/components/ui/icons";
 import { autoAssignSchedules } from "@/features/schedules/services/schedulesService";
+import { resolveRoleCode, ROLES } from "@/lib/roles";
 import {
   clearRightDrawerAttrs,
   closeAnimatedRightDrawer,
@@ -56,15 +57,22 @@ function groupByMinistry(schedules) {
 }
 
 export function AutoAssignDrawer({ schedules = [], onClose }) {
-  const { notifySchedulesChanged } = usePrivateWorkspace();
+  const { currentUser, notifySchedulesChanged } = usePrivateWorkspace();
   const toast = useToast();
 
+  const roleCode = resolveRoleCode(currentUser);
+  const canOptInSelf =
+    roleCode === ROLES.GENERAL_MANAGER ||
+    roleCode === ROLES.DEPARTMENT_MANAGER;
+
   const titleId = useId();
+  const includeSelfId = useId();
   const dialogRef = useRef(null);
   const closeBtnRef = useRef(null);
   const isCleaningUpRef = useRef(false);
 
   const [counts, setCounts] = useState(() => new Map());
+  const [includeSelf, setIncludeSelf] = useState(false);
   const [preview, setPreview] = useState(null);
   const [isBusy, setIsBusy] = useState(false);
   const [formError, setFormError] = useState("");
@@ -178,8 +186,13 @@ export function AutoAssignDrawer({ schedules = [], onClose }) {
       return;
     }
 
+    const effectiveIncludeSelf = canOptInSelf && includeSelf;
     setIsBusy(true);
-    const res = await autoAssignSchedules({ schedules: requests, dryRun: true });
+    const res = await autoAssignSchedules({
+      schedules: requests,
+      dryRun: true,
+      includeSelf: effectiveIncludeSelf,
+    });
     setIsBusy(false);
 
     if (!res.ok || !res.data) {
@@ -187,7 +200,11 @@ export function AutoAssignDrawer({ schedules = [], onClose }) {
       return;
     }
     setFormError("");
-    setPreview({ requests, result: res.data });
+    setPreview({
+      requests,
+      includeSelf: effectiveIncludeSelf,
+      result: res.data,
+    });
   };
 
   const handleConfirm = async () => {
@@ -196,6 +213,7 @@ export function AutoAssignDrawer({ schedules = [], onClose }) {
     const res = await autoAssignSchedules({
       schedules: preview.requests,
       seed: preview.result.seed,
+      includeSelf: Boolean(preview.includeSelf),
     });
     setIsBusy(false);
 
@@ -270,6 +288,37 @@ export function AutoAssignDrawer({ schedules = [], onClose }) {
                 </p>
               ) : (
                 <>
+                  {canOptInSelf && (
+                    <label
+                      htmlFor={includeSelfId}
+                      className={`${styles.selfOptInCard} ${
+                        includeSelf ? styles.selfOptInCardActive : ""
+                      }`}
+                    >
+                      <input
+                        id={includeSelfId}
+                        type="checkbox"
+                        name="includeSelf"
+                        checked={includeSelf}
+                        disabled={isBusy}
+                        className={styles.checkbox}
+                        onChange={(event) => {
+                          setIncludeSelf(event.currentTarget.checked);
+                          setFormError("");
+                        }}
+                      />
+                      <span className={styles.selfOptInText}>
+                        <span className={styles.selfOptInTitle}>
+                          Incluir-me na distribuição automática
+                        </span>
+                        <span className={styles.selfOptInDesc}>
+                          Marque se também quiser ser considerado(a), respeitando
+                          sua disponibilidade e ausências.
+                        </span>
+                      </span>
+                    </label>
+                  )}
+
                   <div className={styles.listToolbar}>
                     <span className={styles.selectionCount}>
                       {counts.size === 0

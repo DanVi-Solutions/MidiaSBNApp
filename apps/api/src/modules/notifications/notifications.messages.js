@@ -14,6 +14,7 @@ const CONFIRM_PRESENCE = "Confirme sua presença no app.";
 const PARTICIPANTS_PAGE = "/participants";
 const PROFILE_PAGE = "/profile";
 const DEMANDS_PAGE = "/demands";
+const AVAILABILITY_PAGE = "/availability";
 
 const scheduleLabel = (schedule) => `${schedule.name} (${schedule.department.name})`;
 const when = (schedule) => formatMoment(schedule.scheduleAt);
@@ -207,6 +208,14 @@ export const messages = {
     title: `Escalas de ${formatMonthName(releasedMonth)} liberadas`,
     body: `Já é possível montar as escalas de ${formatMonthName(releasedMonth)} (até ${formatDay(lastEditableDay)}). Organize a equipe do seu ministério.`,
     link: SCHEDULE_PAGE,
+    scheduleId: null,
+  }),
+
+  availabilityUpdateReminder: ({ nextMonth }) => ({
+    type: "AVAILABILITY_UPDATE_REMINDER",
+    title: "Atualize sua disponibilidade",
+    body: `O mês de ${formatMonthName(nextMonth)} está chegando. Revise seus dias, períodos, culto e ausências para as próximas escalas.`,
+    link: AVAILABILITY_PAGE,
     scheduleId: null,
   }),
 

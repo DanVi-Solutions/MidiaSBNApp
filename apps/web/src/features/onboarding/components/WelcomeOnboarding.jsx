@@ -29,7 +29,7 @@ import {
   subscribeInstallPrompt,
 } from "@/lib/installPrompt";
 import { OnboardingArt } from "@/features/onboarding/components/OnboardingArt";
-import { isAdmin, resolveRoleCode, ROLES } from "@/lib/roles";
+import { isAdmin } from "@/lib/roles";
 import { WORSHIP_SERVICE_OPTIONS } from "@/lib/worshipServices";
 import styles from "./WelcomeOnboarding.module.css";
 
@@ -73,8 +73,7 @@ const firstName = (name) =>
     .split(/\s+/)[0] ?? "";
 
 function stepsFor(user, { mode, platform, isInstalled, canEnablePush }) {
-  const role = resolveRoleCode(user);
-  const servesInSchedules = !isAdmin(user) && role !== ROLES.GENERAL_MANAGER;
+  const servesInSchedules = !isAdmin(user);
   const shouldSuggestInstall =
     !isAdmin(user) && platform !== INSTALL_PLATFORM.DESKTOP && !isInstalled;
   if (mode === ONBOARDING_MODE.NEW_DEVICE) {

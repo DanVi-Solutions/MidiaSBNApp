@@ -4,6 +4,44 @@
   color: var(--ink-secondary);
 }
 
+.selfOptInCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background-color: var(--surface-card);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.selfOptInCardActive {
+  border-color: var(--accent-border-strong);
+  background-color: var(--highlight-tint);
+}
+
+.selfOptInText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.selfOptInTitle {
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--ink-primary);
+}
+
+.selfOptInDesc {
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
 .listToolbar {
   display: flex;
   align-items: center;
@@ -267,11 +305,19 @@
   outline-offset: 2px;
 }
 
+@media (pointer: coarse) {
+  .selfOptInCard,
+  .scheduleRow {
+    min-height: 48px;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .textButton:hover {
     background-color: var(--surface-hover-alpha);
   }
 
+  .selfOptInCard:not(.selfOptInCardActive):hover,
   .scheduleRow:not(.scheduleRowSelected):hover {
     border-color: var(--border-hover-alt);
   }

@@ -22,6 +22,36 @@ import { schedulesRepository } from "./schedules.repository.js";
 
 const NEVER_DISTRIBUTED_ROLES = [ROLES.DEVELOPER, ROLES.ADMINISTRATOR, ROLES.GENERAL_MANAGER];
 
+function distributionFilterFor(auth, includeSelf) {
+  if (auth.role === ROLES.GENERAL_MANAGER) {
+    return {
+      excludeRoles: includeSelf
+        ? [ROLES.DEVELOPER, ROLES.ADMINISTRATOR]
+        : NEVER_DISTRIBUTED_ROLES,
+      isAllowed: (member) =>
+        !isAdmin(member) &&
+        (member.role !== ROLES.GENERAL_MANAGER || (includeSelf && member.id === auth.id)),
+    };
+  }
+
+  if (auth.role === ROLES.DEPARTMENT_MANAGER) {
+    return {
+      excludeRoles: includeSelf
+        ? NEVER_DISTRIBUTED_ROLES
+        : [...NEVER_DISTRIBUTED_ROLES, ROLES.DEPARTMENT_MANAGER],
+      isAllowed: (member) =>
+        !isAdmin(member) &&
+        member.role !== ROLES.GENERAL_MANAGER &&
+        (member.role !== ROLES.DEPARTMENT_MANAGER || (includeSelf && member.id === auth.id)),
+    };
+  }
+
+  return {
+    excludeRoles: NEVER_DISTRIBUTED_ROLES,
+    isAllowed: (member) => !isAdmin(member) && member.role !== ROLES.GENERAL_MANAGER,
+  };
+}
+
 const isSelectableBy = (auth) => (credential) =>
   !isAdmin(credential) && (credential.role !== ROLES.GENERAL_MANAGER || credential.id === auth.id);
 
@@ -46,14 +76,6 @@ function assertCanRemoveFromSchedule(auth, memberRole) {
     throw AppError.forbidden("Apenas o líder geral ou administrador pode tirar um líder geral da escala");
   }
 }
-
-const ALWAYS_AVAILABLE = Object.freeze({
-  hasWeeklyAvailability: true,
-  isUnavailable: false,
-  available: true,
-  worshipService: null,
-  worshipConflict: false,
-});
 
 function assessAvailability(member, period) {
   const hasWeeklyAvailability = member.availabilities.some((day) => day[period]);
@@ -143,12 +165,12 @@ export function createSchedulesService({
     return schedule;
   }
 
-  async function loadDistributionSlots(auth, requests) {
+  async function loadDistributionSlots(auth, requests, { includeSelf = false } = {}) {
     const schedules = await repository.findManyByIds(requests.map((request) => request.scheduleId));
     if (schedules.length !== requests.length) throw AppError.notFound("Uma ou mais escalas não existem");
 
     const requested = new Map(requests.map((request) => [request.scheduleId, request.volunteers]));
-    const excludeRoles = NEVER_DISTRIBUTED_ROLES;
+    const { excludeRoles, isAllowed } = distributionFilterFor(auth, includeSelf);
 
     return Promise.all(
       schedules.map(async (schedule) => {
@@ -166,7 +188,7 @@ export function createSchedulesService({
         });
         const assignedIds = new Set(schedule.assignments.map((assignment) => assignment.credential.id));
         const candidates = members
-          .filter((member) => !assignedIds.has(member.id) && isAvailableAt(member, period))
+          .filter((member) => isAllowed(member) && !assignedIds.has(member.id) && isAvailableAt(member, period))
           .map(({ availabilities, unavailabilities, ...credential }) => credential);
 
         return {
@@ -245,16 +267,12 @@ export function createSchedulesService({
     });
     return members
       .filter(isSelectableBy(auth))
-      .map(({ availabilities, unavailabilities, worshipService, ...credential }) =>
-        credential.role === ROLES.GENERAL_MANAGER
-          ? { credential, ...ALWAYS_AVAILABLE }
-          : {
-              credential,
-              ...assessAvailability({ availabilities, unavailabilities }, period),
-              worshipService,
-              worshipConflict: conflictsWithWorship(schedule.scheduleAt, worshipService),
-            },
-      );
+      .map(({ availabilities, unavailabilities, worshipService, ...credential }) => ({
+        credential,
+        ...assessAvailability({ availabilities, unavailabilities }, period),
+        worshipService,
+        worshipConflict: conflictsWithWorship(schedule.scheduleAt, worshipService),
+      }));
   }
 
   return {
@@ -361,8 +379,8 @@ export function createSchedulesService({
       );
     },
 
-    async autoAssign(auth, { schedules: requests, dryRun, seed = randomSeed() }) {
-      const slots = await loadDistributionSlots(auth, requests);
+    async autoAssign(auth, { schedules: requests, dryRun, seed = randomSeed(), includeSelf = false }) {
+      const slots = await loadDistributionSlots(auth, requests, { includeSelf });
       const picksBySlot = distribute(slots, { ...(await loadCommitments(slots)), random: seededRandom(seed) });
 
       if (!dryRun) {

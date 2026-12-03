@@ -11,7 +11,7 @@
   display: none;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
   .desktopSidebar {
     display: flex;
     flex-direction: column;
@@ -242,7 +242,7 @@
 }
 
 /* Desktop hover-collapsible rail behavior */
-@media (min-width: 960px) {
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
   .desktopSidebar .sidebarInner {
     padding: 1.25rem 12px 1rem;
   }
@@ -304,7 +304,7 @@
   }
 }
 
-@media (min-width: 960px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .desktopSidebar {
     transition:
       inline-size 220ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -443,7 +443,7 @@
   padding-block-start: var(--topbar-height);
 }
 
-@media (min-width: 960px) {
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
   .mainColumn {
     padding-inline-start: var(--sidebar-collapsed-width);
   }
@@ -465,7 +465,7 @@
   border-block-end: 1px solid var(--border-control-muted);
 }
 
-@media (min-width: 960px) {
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
   .topbar {
     inset-inline-start: var(--sidebar-collapsed-width);
   }
@@ -513,7 +513,7 @@
   display: block;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
   .mobileMenuButton,
   .mobileBrandLink {
     display: none;
@@ -924,7 +924,7 @@
   );
 }
 
-@media (min-width: 960px) {
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
   .unsavedNotice {
     inset-inline-start: var(--sidebar-collapsed-width);
   }
@@ -985,7 +985,7 @@
   }
 }
 
-@media (min-width: 960px) and (max-height: 680px) {
+@media (min-width: 960px) and (max-height: 680px) and (hover: hover) and (pointer: fine) {
   .desktopSidebar {
     overflow-y: auto;
     scrollbar-width: none;
@@ -1008,9 +1008,15 @@
   }
 }
 
-@media (min-width: 600px) and (max-width: 959px) and (min-height: 501px) {
+@media (min-width: 600px) and (max-width: 959px) and (min-height: 501px),
+  (min-width: 960px) and (min-height: 501px) and (hover: none) and (pointer: coarse) {
   .drawerDialog {
     --drawer-width: min(300px, 46dvw);
+  }
+
+  .mobileMenuButton {
+    width: 44px;
+    height: 44px;
   }
 
   .drawerSheet .navItem {
@@ -1025,50 +1031,6 @@
   .content {
     padding-inline: max(clamp(1.25rem, 3vw, 2rem), env(safe-area-inset-left, 0px))
       max(clamp(1.25rem, 3vw, 2rem), env(safe-area-inset-right, 0px));
-  }
-}
-
-@media (min-width: 960px) and (min-height: 501px) and (hover: none) and (pointer: coarse) {
-  .workspace {
-    --sidebar-collapsed-width: 224px;
-    --sidebar-expanded-width: 224px;
-  }
-
-  .desktopSidebar {
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-
-  .desktopSidebar .sidebarInner {
-    height: auto;
-    min-height: 100%;
-    padding: 1.15rem 12px max(1rem, env(safe-area-inset-bottom, 0px));
-  }
-
-  .desktopSidebar .brandWord,
-  .desktopSidebar .navEyebrow,
-  .desktopSidebar .navLabel,
-  .desktopSidebar .ministryMeta,
-  .desktopSidebar .ministrySwitchIcon {
-    opacity: 1;
-    transform: none;
-  }
-
-  .desktopSidebar .navItem {
-    min-height: 44px;
-  }
-
-  .desktopSidebar:hover,
-  .desktopSidebar:has(:focus-visible) {
-    box-shadow: none;
-  }
-
-  .topbar {
-    padding-inline-end: max(clamp(1rem, 2.8vw, 2.25rem), env(safe-area-inset-right, 0px));
-  }
-
-  .content {
-    padding-inline-end: max(clamp(1rem, 2.8vw, 2.25rem), env(safe-area-inset-right, 0px));
   }
 }
 

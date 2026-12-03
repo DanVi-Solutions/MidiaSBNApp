@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/apiClient";
 import {
   addDaysIso,
+  buildZonedDateTimeIso,
   buildZonedStartOfDayIso,
   compareIsoDates,
   countInclusiveDays,
@@ -8,6 +9,7 @@ import {
 import {
   APP_TIME_ZONE,
   extractDateAndTimeInZone,
+  normalizeWallTime,
 } from "@/features/schedules/utils/scheduleDates";
 
 export const DAY_SLOTS = [
@@ -96,10 +98,24 @@ export function mapUiWeekToApiDays(uiWeek) {
   return days;
 }
 
-export function buildUnavailabilityRangeIso(startDateIso, endDateIso) {
-  const startAt = buildZonedStartOfDayIso(startDateIso);
-  const nextDayIso = addDaysIso(endDateIso, 1);
-  const endAt = buildZonedStartOfDayIso(nextDayIso);
+export function buildUnavailabilityRangeIso(
+  startDateIso,
+  endDateIso,
+  startTime = "",
+  endTime = ""
+) {
+  const cleanStartTime = normalizeWallTime(startTime);
+  const cleanEndTime = normalizeWallTime(endTime);
+
+  if (!cleanStartTime && !cleanEndTime) {
+    const startAt = buildZonedStartOfDayIso(startDateIso);
+    const nextDayIso = addDaysIso(endDateIso, 1);
+    const endAt = buildZonedStartOfDayIso(nextDayIso);
+    return { startAt, endAt };
+  }
+
+  const startAt = buildZonedDateTimeIso(startDateIso, cleanStartTime);
+  const endAt = buildZonedDateTimeIso(endDateIso, cleanEndTime);
   return { startAt, endAt };
 }
 
@@ -115,11 +131,12 @@ export function formatUnavailabilityForUi(apiItem) {
   let isFullDay = false;
 
   if (
+    startParts.time === "00:00" &&
     endParts.time === "00:00" &&
     compareIsoDates(endParts.dateIso, startParts.dateIso) > 0
   ) {
     endDate = addDaysIso(endParts.dateIso, -1);
-    isFullDay = startParts.time === "00:00";
+    isFullDay = true;
   } else {
     isFullDay = startParts.time === "00:00" && endParts.time === "23:59";
   }

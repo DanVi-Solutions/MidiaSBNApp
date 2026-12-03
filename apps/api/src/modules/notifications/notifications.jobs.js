@@ -1,4 +1,5 @@
 import { scheduleWindow } from "../../shared/time/scheduleWindow.js";
+import { toZoned } from "../../shared/time/zonedTime.js";
 import { jobMarkersRepository } from "./job-markers.repository.js";
 import { messages } from "./notifications.messages.js";
 import { notifier as defaultNotifier } from "./notifications.notifier.js";
@@ -67,6 +68,9 @@ export async function warnUnconfirmedPresence({
 }
 
 const CYCLE_MARKER = "schedule_cycle_announced";
+const AVAILABILITY_REMINDER_MARKER = "availability_update_reminder";
+const DAYS_BEFORE_MONTH_END_FOR_AVAILABILITY = 7;
+const AVAILABILITY_REMINDER_HOUR = 9;
 
 export async function announceNewScheduleCycle({
   repository = notificationsRepository,
@@ -81,6 +85,29 @@ export async function announceNewScheduleCycle({
   const releasedMonth = Temporal.PlainYearMonth.from(window.cycleMonth).add({ months: 1 }).toString();
   const recipients = await repository.everyoneWhoBuildsSchedules();
   const sent = await notifier.to(recipients, messages.cycleOpened({ releasedMonth, lastEditableDay: window.lastEditableDay }));
+  return sent.length;
+}
+
+export async function remindAvailabilityUpdate({
+  repository = notificationsRepository,
+  markers = jobMarkersRepository,
+  notifier = defaultNotifier,
+  now = new Date(),
+} = {}) {
+  const zoned = toZoned(now);
+  const today = zoned.toPlainDate();
+  const triggerDay = today.daysInMonth - DAYS_BEFORE_MONTH_END_FOR_AVAILABILITY;
+  if (today.day < triggerDay || (today.day === triggerDay && zoned.hour < AVAILABILITY_REMINDER_HOUR)) {
+    return 0;
+  }
+
+  const currentMonth = today.toPlainYearMonth();
+  const { claimed } = await markers.claim(AVAILABILITY_REMINDER_MARKER, currentMonth.toString());
+  if (!claimed) return 0;
+
+  const nextMonth = currentMonth.add({ months: 1 }).toString();
+  const recipients = await repository.everyoneWhoFillsAvailability();
+  const sent = await notifier.to(recipients, messages.availabilityUpdateReminder({ nextMonth }));
   return sent.length;
 }
 
@@ -100,6 +127,13 @@ export function startNotificationJobs() {
       if (managers > 0) console.log(`Novo ciclo de escalas anunciado para ${managers} pessoa(s)`);
     } catch (error) {
       console.error("Falha ao anunciar o novo ciclo de escalas", error);
+    }
+
+    try {
+      const notified = await remindAvailabilityUpdate();
+      if (notified > 0) console.log(`Lembrete mensal de disponibilidade enviado para ${notified} pessoa(s)`);
+    } catch (error) {
+      console.error("Falha ao enviar lembrete mensal de disponibilidade", error);
     }
 
     try {

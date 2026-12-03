@@ -964,7 +964,7 @@ export function PrivateShell({ children }) {
           return canSeeRecurringEvents(currentUser);
         }
         if (item.href === "/availability") {
-          return !isAtLeast(currentUser, ROLES.GENERAL_MANAGER);
+          return !isAdmin(currentUser);
         }
         return true;
       }),

@@ -265,12 +265,18 @@ export function checkInToSchedule(assignmentId) {
   );
 }
 
-export function autoAssignSchedules({ schedules, dryRun = false, seed }) {
+export function autoAssignSchedules({
+  schedules,
+  dryRun = false,
+  seed,
+  includeSelf = false,
+}) {
   return apiRequest("/schedules/auto-assign", {
     method: "POST",
     body: {
       schedules,
       dryRun,
+      includeSelf: Boolean(includeSelf),
       ...(typeof seed === "number" ? { seed } : {}),
     },
   });

@@ -198,9 +198,8 @@ r.get(
       "- `isUnavailable`: registrou uma ausência que cobre o horário;",
       "- `available`: as duas condições favoráveis.",
       "",
-      "Os disponíveis vêm primeiro. Quem está indisponível **pode** ser escalado mesmo assim. O líder geral não " +
-        "preenche disponibilidade, então para ele as regras de indisponibilidade e de culto não valem: aparece sempre " +
-        "como disponível.",
+      "Os disponíveis vêm primeiro. Quem está indisponível **pode** ser escalado mesmo assim. O líder geral só " +
+        "aparece na lista para ele mesmo, respeitando a disponibilidade, ausências e culto dele.",
       "",
       manageRule,
     ),
@@ -293,7 +292,10 @@ r.post(
       "- não registrou ausência que cubra o horário;",
       "- não está em outra escala no mesmo horário.",
       "",
-      "O administrador e o líder geral nunca entram na distribuição.",
+      "Administradores e desenvolvedores nunca entram na distribuição. Quando o líder geral executa a distribuição, " +
+        "do gerente do ministério para baixo entra automaticamente e ele só entra se enviar `includeSelf: true`. Quando " +
+        "o gerente do ministério executa, do responsável das escalas para baixo entra automaticamente, ele só entra " +
+        "com `includeSelf: true`, e o líder geral nunca entra.",
       "",
       "**Critérios de preferência:**",
       "1. evitar escalar a pessoa no horário do culto de domingo que ela frequenta — se não houver alternativa, " +
