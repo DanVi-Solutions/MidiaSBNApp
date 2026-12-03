@@ -50,11 +50,64 @@
 }
 
 .logo {
+  --mark-w: calc(var(--logo-width) * 0.6283);
+  --mark-h: calc(var(--logo-width) * 0.65);
+
   position: absolute;
   inset-block-start: calc(var(--screen-middle) - var(--logo-width) / 2);
   inset-inline-start: calc(50vw - var(--logo-width) / 2);
   width: var(--logo-width);
   height: var(--logo-width);
+}
+
+.mark {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 18.583%;
+  width: var(--mark-w);
+  height: var(--mark-h);
+  perspective: 600px;
+  transform-style: preserve-3d;
+}
+
+.person {
+  display: contents;
+}
+
+.day {
+  position: absolute;
+  transform-origin: top center;
+  backface-visibility: hidden;
+}
+
+.head,
+.body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--logo-width) * 0.0704);
+  background-color: var(--brand-blue);
+}
+
+.head::after,
+.body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: #000;
+  opacity: 0;
+}
+
+.body {
+  transform-origin: bottom center;
+}
+
+.wordmark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: visible;
 }
 
@@ -62,24 +115,9 @@
   fill: #ffffff;
 }
 
-.block,
-.core,
 .letter {
   transform-box: fill-box;
   transform-origin: center;
-}
-
-.core {
-  opacity: 0;
-}
-
-.mark {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.crossGlow {
-  opacity: 0;
 }
 
 .wave {
@@ -143,24 +181,25 @@
     animation: drawLine 2.1s calc(var(--i) * 0.2s) var(--ease-in-out) both;
   }
 
-  :root[data-splash="play"] .mark {
-    animation: markIn 0.55s 0.1s var(--ease-out) both;
+  :root[data-splash="play"] .day {
+    animation: pageFall 0.62s calc(0.2s + var(--day) * 0.17s) ease-out both;
   }
 
-  :root[data-splash="play"] .core {
-    animation: coreOpen 0.7s 0.6s var(--ease-out) both;
+  :root[data-splash="play"] .head::after,
+  :root[data-splash="play"] .body::after {
+    animation: pageShade 0.62s calc(0.2s + var(--day) * 0.17s) ease-out both;
   }
 
-  :root[data-splash="play"] .block {
-    animation: blockSplit 0.8s 0.6s var(--ease-out) both;
+  :root[data-splash="play"] .body {
+    animation: bodyHop 0.55s calc(1.3s + var(--person) * 0.16s) ease both;
   }
 
-  :root[data-splash="play"] .crossGlow {
-    animation: crossGlow 1.1s 0.75s ease both;
+  :root[data-splash="play"] .head {
+    animation: headHop 0.6s calc(1.34s + var(--person) * 0.16s) ease both;
   }
 
   :root[data-splash="play"] .letter {
-    animation: letterIn 0.6s calc(1.15s + var(--i) * 0.07s) var(--ease-out) both;
+    animation: letterIn 0.6s calc(1.55s + var(--i) * 0.06s) var(--ease-out) both;
   }
 
   :root[data-splash="play"][data-splash-loader="visible"] .loader {
@@ -182,23 +221,11 @@
       transparent var(--splash-hole),
       #000 calc(var(--splash-hole) + 1px)
     );
-    animation: openHole 0.7s 0.5s var(--ease-in-out) both;
+    animation: openHole 0.7s 0.72s var(--ease-in-out) both;
   }
 
-  :root[data-splash="leave"] .letter {
-    animation: letterOut 0.3s calc((5 - var(--i)) * 0.035s) ease-in both;
-  }
-
-  :root[data-splash="leave"] .block {
-    animation: blockMerge 0.45s var(--ease-in-out) both;
-  }
-
-  :root[data-splash="leave"] .core {
-    animation: coreClose 0.45s var(--ease-in-out) both;
-  }
-
-  :root[data-splash="leave"] .mark {
-    animation: fadeOut 0.3s 0.35s ease both;
+  :root[data-splash="leave"] .logo {
+    animation: logoOut 0.45s ease-in forwards;
   }
 
   :root[data-splash="leave"] .backdropRibbon {
@@ -216,7 +243,7 @@
   }
 
   :root[data-splash="leave"] .wave {
-    animation: waveOut 0.7s 0.3s var(--ease-in-out) both;
+    animation: waveOut 1.15s 0.12s cubic-bezier(0.5, 0, 0.25, 1) both;
   }
 }
 
@@ -260,6 +287,13 @@
   }
 }
 
+@keyframes logoOut {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
 @keyframes drawLine {
   from {
     stroke-dashoffset: 1.1;
@@ -269,10 +303,19 @@
   }
 }
 
-@keyframes markIn {
+@keyframes pageFall {
   from {
     opacity: 0;
-    transform: scale(0.82);
+    transform: rotateX(-100deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  68% {
+    transform: rotateX(14deg);
+  }
+  86% {
+    transform: rotateX(-5deg);
   }
   to {
     opacity: 1;
@@ -280,50 +323,45 @@
   }
 }
 
-@keyframes blockSplit {
+@keyframes pageShade {
   from {
-    transform: translate(var(--dx), var(--dy));
+    opacity: 0.55;
   }
-  to {
-    transform: none;
-  }
-}
-
-@keyframes blockMerge {
-  to {
-    transform: translate(var(--dx), var(--dy));
-  }
-}
-
-@keyframes coreOpen {
-  from {
-    opacity: 1;
-  }
-  6%,
+  68%,
   to {
     opacity: 0;
   }
 }
 
-@keyframes coreClose {
-  from,
-  88% {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes crossGlow {
-  0% {
-    opacity: 0;
-  }
-  35% {
-    opacity: 1;
-  }
+@keyframes bodyHop {
+  0%,
   100% {
-    opacity: 0;
+    transform: none;
+  }
+  18% {
+    transform: scaleY(0.92);
+  }
+  45% {
+    transform: translateY(-7px) scaleY(1.03);
+  }
+  78% {
+    transform: scaleY(0.96);
+  }
+}
+
+@keyframes headHop {
+  0%,
+  100% {
+    transform: none;
+  }
+  24% {
+    transform: translateY(2px);
+  }
+  50% {
+    transform: translateY(-11px);
+  }
+  80% {
+    transform: translateY(1px);
   }
 }
 
@@ -335,13 +373,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@keyframes letterOut {
-  to {
-    opacity: 0;
-    transform: translateY(-10px);
   }
 }
 
@@ -378,7 +409,9 @@
   }
 
   .progress {
-    inset-block-start: calc(var(--screen-middle) + var(--logo-width) / 2 + 16px);
+    inset-block-start: calc(
+      var(--screen-middle) + var(--logo-width) / 2 + 16px
+    );
     gap: 10px;
   }
 }
