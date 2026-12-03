@@ -326,7 +326,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
 }
 
 .drawerSubmitButton {
@@ -509,7 +510,7 @@
   flex-direction: column;
   gap: 0.15rem;
   width: max(100%, 240px);
-  max-height: 300px;
+  max-height: min(300px, 55dvh);
   padding: 0.35rem;
   overflow-y: auto;
   border: 1px solid var(--border-subtle);
@@ -1113,4 +1114,79 @@
 
 .skeletonDate {
   composes: skeletonDate from "../../schedules/components/MonthlyScheduleView.module.css";
+}
+
+@media (min-width: 900px) and (max-width: 1180px) and (min-height: 501px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .toolbar .searchWrap {
+    flex: 1 1 220px;
+  }
+
+  .toolbarFilters {
+    grid-template-columns: minmax(150px, 180px) minmax(175px, 210px);
+  }
+
+  .calendarSection {
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse) and (min-width: 600px) and (min-height: 501px) {
+  .calendarNavButton,
+  .publicLink {
+    width: 44px;
+    height: 44px;
+  }
+
+  .viewToggleButton {
+    width: 42px;
+    height: 40px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .pageHeader {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .headerActions {
+    flex-shrink: 1;
+    max-width: 100%;
+  }
+
+  .calendarSection {
+    grid-template-columns: minmax(265px, 330px) minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0.85rem;
+  }
+
+  .calendar {
+    padding: 0.75rem;
+  }
+
+  .calendarHeader {
+    margin-block-end: 0.6rem;
+  }
+
+  .calendarDay {
+    min-height: 38px;
+  }
+
+  .dayEmpty {
+    min-height: 100px;
+  }
+
+  .multiSelectPanel {
+    max-height: min(200px, 50dvh);
+  }
+
+  .publicHint {
+    max-width: min(280px, calc(100vw - 14rem));
+  }
 }

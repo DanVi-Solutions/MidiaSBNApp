@@ -371,3 +371,14 @@
     transform: translateX(260%);
   }
 }
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .splash {
+    --logo-width: min(160px, 44dvh);
+  }
+
+  .progress {
+    inset-block-start: calc(var(--screen-middle) + var(--logo-width) / 2 + 16px);
+    gap: 10px;
+  }
+}

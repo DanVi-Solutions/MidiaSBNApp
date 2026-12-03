@@ -464,8 +464,8 @@ dialog[data-side-drawer="right"][open][data-collapsed="true"]::backdrop {
   display: none;
 }
 
-/* On phones, right-side drawers become bottom sheets that slide up and cover 80% of the screen */
-@media (max-width: 640px) {
+/* On phones in portrait, right-side drawers become bottom sheets that slide up and cover 80% of the screen */
+@media (max-width: 559px), (max-width: 640px) and (min-height: 501px) {
   dialog[data-side-drawer="right"] {
     inset-block: auto 0;
     inset-inline: 0;
@@ -495,7 +495,8 @@ dialog[data-side-drawer="right"][open][data-collapsed="true"]::backdrop {
   }
 }
 
-@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 559px) and (prefers-reduced-motion: no-preference),
+  (max-width: 640px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
   dialog[data-side-drawer="right"] {
     transform: translateY(100%);
   }
@@ -511,8 +512,20 @@ dialog[data-side-drawer="right"][open][data-collapsed="true"]::backdrop {
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 559px), (max-width: 640px) and (min-height: 501px) {
   dialog[data-side-drawer="right"][open][data-collapsed="true"] {
     transform: translateY(100%) !important;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 959px) and (min-height: 501px) {
+  dialog[data-side-drawer="right"] {
+    width: min(520px, 84dvw);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  dialog[data-side-drawer="right"] {
+    width: min(520px, 88dvw);
   }
 }

@@ -101,3 +101,10 @@
     min-height: 74px;
   }
 }
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .edgeHandle {
+    min-height: 58px;
+    padding-inline-end: max(0.45rem, env(safe-area-inset-right, 0px));
+  }
+}

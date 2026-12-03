@@ -13,6 +13,7 @@
 @media (min-width: 680px) {
   .pageHeader {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
   }
@@ -385,6 +386,13 @@
     font-size: 0.8rem;
     font-weight: 550;
     color: var(--ink-primary);
+  }
+}
+
+@container (width >= 440px) and (width < 640px) {
+  .table tbody tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
   }
 }
 
@@ -1087,5 +1095,27 @@
     border-radius: 14px;
     font-size: 0.95rem;
     box-shadow: var(--shadow-modal);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .pageHeader {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .page {
+    padding-block-end: 0;
+  }
+
+  .saveButton {
+    position: static;
+    inset: auto;
+    min-height: 42px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    box-shadow: none;
   }
 }

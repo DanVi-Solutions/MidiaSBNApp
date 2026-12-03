@@ -69,3 +69,25 @@
     width: clamp(220px, 64vw, 340px);
   }
 }
+
+@media (min-width: 600px) and (max-width: 959px) and (min-height: 501px) {
+  .panel {
+    min-height: clamp(280px, 34dvh, 380px);
+    padding: 2.5rem 2rem;
+  }
+
+  .logoStage {
+    width: clamp(240px, 44vw, 360px);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .panel {
+    min-height: 100%;
+    padding: 1.5rem 1.25rem 1.5rem max(1.25rem, env(safe-area-inset-left, 0px));
+  }
+
+  .logoStage {
+    width: clamp(160px, 26vw, 240px);
+  }
+}

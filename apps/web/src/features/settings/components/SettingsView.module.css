@@ -13,6 +13,7 @@
 @media (min-width: 680px) {
   .pageHeader {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
   }
@@ -388,4 +389,24 @@
 .primaryButton:focus-visible {
   outline: 2px solid var(--ink-primary);
   outline-offset: 2px;
+}
+
+@media (pointer: coarse) and (min-width: 600px) and (min-height: 501px) {
+  .secondaryButton,
+  .primaryButton {
+    min-height: 46px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .pageHeader {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .statusBadge {
+    align-self: flex-end;
+  }
 }

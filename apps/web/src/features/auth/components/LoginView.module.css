@@ -12,3 +12,17 @@
     min-height: 100dvh;
   }
 }
+
+@media (orientation: landscape) and (min-width: 960px) and (max-width: 1180px) and (min-height: 501px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(200px, 0.78fr) minmax(320px, 1.22fr);
+    min-height: 100dvh;
+  }
+}

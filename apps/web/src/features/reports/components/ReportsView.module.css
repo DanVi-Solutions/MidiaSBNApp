@@ -13,6 +13,7 @@
 @media (min-width: 680px) {
   .pageHeader {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
   }
@@ -780,4 +781,70 @@
   justify-content: center;
   flex-wrap: nowrap;
   height: 160px;
+}
+
+@media (min-width: 640px) and (max-width: 779px) and (min-height: 501px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpiCardDark {
+    grid-column: 1 / -1;
+    min-height: 140px;
+  }
+}
+
+@media (min-width: 960px) and (max-width: 1180px) and (min-height: 501px) {
+  .filterCard {
+    flex-wrap: wrap;
+  }
+
+  .filterControlWrap {
+    flex: 1 1 320px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .filterSelect,
+  .memberPickerWrap {
+    flex: 1 1 180px;
+    min-width: 170px;
+    max-width: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .kpiGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .kpiCard {
+    min-height: 120px;
+    padding: 0.9rem 1rem;
+  }
+
+  .kpiValue,
+  .kpiValueDark {
+    font-size: 1.85rem;
+    margin-block: 0.5rem 0.4rem;
+  }
+
+  .barChart {
+    min-height: 175px;
+  }
+
+  .barTrack {
+    min-height: 115px;
+  }
+
+  .memberPickerPanel {
+    max-height: min(200px, 50dvh);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 760px) {
+  .analyticsGrid {
+    grid-template-columns: 1.45fr 1fr;
+  }
 }

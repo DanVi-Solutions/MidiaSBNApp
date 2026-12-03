@@ -158,3 +158,14 @@
   padding-block-start: 0.6rem;
   border-block-start: 1px solid var(--border-divider);
 }
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .popoverPanel {
+    max-height: calc(100dvh - var(--topbar-height, 52px) - 1rem);
+    overflow-y: auto;
+  }
+
+  .notificationList {
+    max-block-size: calc(100dvh - var(--topbar-height, 52px) - 7.5rem);
+  }
+}

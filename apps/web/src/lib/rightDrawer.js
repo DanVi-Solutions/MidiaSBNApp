@@ -232,7 +232,7 @@ export function dismissHiddenModalDialogs() {
   });
 }
 
-const SHEET_QUERY = "(max-width: 640px)";
+const SHEET_QUERY = "(max-width: 559px), (max-width: 640px) and (min-height: 501px)";
 const SHEET_GRAB_AREA = 72;
 const SHEET_COLLAPSE_DISTANCE = 110;
 const sheetGestureReady = new WeakSet();
