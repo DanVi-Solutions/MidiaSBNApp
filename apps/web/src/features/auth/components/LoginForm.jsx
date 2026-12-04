@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangleIcon,
@@ -449,6 +450,9 @@ export function LoginForm() {
 
       <footer className={styles.footer}>
         <p className={styles.copyright}>© 2026 Servus</p>
+        <Link href="/privacidade" className={styles.privacyLink}>
+          Política de Privacidade
+        </Link>
       </footer>
 
       <div className="visually-hidden" aria-live="polite" role="status">

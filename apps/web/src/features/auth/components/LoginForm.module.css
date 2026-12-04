@@ -297,11 +297,35 @@
   max-width: 396px;
   margin-inline: auto;
   padding-block-start: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
 }
 
-.copyright {
+.copyright,
+.privacyLink {
   font-size: 0.75rem;
   color: var(--ink-muted);
+}
+
+.privacyLink {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.15s ease;
+}
+
+.privacyLink:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .privacyLink:hover {
+    color: var(--ink-primary);
+  }
 }
 
 @media (pointer: coarse) {
