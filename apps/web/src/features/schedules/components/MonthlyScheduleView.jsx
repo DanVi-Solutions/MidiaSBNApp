@@ -2085,7 +2085,6 @@ export function MonthlyScheduleView() {
                   HERO_PILL_TONE[heroAttendance.pill.tone]
                 }`}
               >
-                <span className={styles.statusDot} aria-hidden="true" />
                 {heroAttendance.pill.label}
               </span>
             </div>
@@ -2475,10 +2474,6 @@ export function MonthlyScheduleView() {
                                 <span
                                   className={`${styles.attendanceBadge} ${badgeToneClass}`}
                                 >
-                                  <span
-                                    className={styles.statusDot}
-                                    aria-hidden="true"
-                                  />
                                   {badgeLabel}
                                 </span>
                               </div>

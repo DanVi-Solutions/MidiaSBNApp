@@ -30,6 +30,12 @@ const schema = z.object({
     .string()
     .regex(/^(mailto:|https:\/\/)/, "VAPID_SUBJECT precisa começar com mailto: ou https://")
     .optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  GOOGLE_CALENDAR_REDIRECT_URI: z.string().url().optional(),
+  GOOGLE_CALENDAR_APP_RETURN_URL: z.string().url().optional(),
+  GOOGLE_CALENDAR_TOKEN_SECRET: z.string().min(32).optional(),
+  GOOGLE_CALENDAR_EVENT_DURATION_MINUTES: z.coerce.number().int().min(15).max(480).default(120),
 });
 
 const parsed = schema.safeParse(process.env);

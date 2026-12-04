@@ -3,6 +3,7 @@ import { scheduleAtForSlot, slotInstant } from "../../shared/time/agendaSlots.js
 import { agendaCycleRange, agendaWindow, assertInsideAgendaWindow } from "../../shared/time/agendaWindow.js";
 import { isInsideWindow } from "../../shared/time/scheduleWindow.js";
 import { localDateOf } from "../../shared/time/zonedTime.js";
+import { googleCalendarService } from "../google-calendar/google-calendar.service.js";
 import { messages } from "../notifications/notifications.messages.js";
 import { notifier as defaultNotifier } from "../notifications/notifications.notifier.js";
 import { scheduleAgendaEvents } from "./agenda.jobs.js";
@@ -33,7 +34,11 @@ function present(event) {
   };
 }
 
-export function createAgendaService({ repository = agendaRepository, notifier = defaultNotifier } = {}) {
+export function createAgendaService({
+  repository = agendaRepository,
+  notifier = defaultNotifier,
+  googleCalendar = googleCalendarService,
+} = {}) {
   async function findEvent(id) {
     const event = await repository.findById(id);
     if (!event) throw AppError.notFound("Evento não encontrado na agenda");
@@ -187,6 +192,18 @@ export function createAgendaService({ repository = agendaRepository, notifier = 
         if (!sameList(nextSynced, department.syncedSlots)) syncedSlotsByDepartment[department.id] = nextSynced;
       }
 
+      const affectedScheduleIds = [
+        ...new Set([
+          ...cancelledSchedules.map((s) => s.id),
+          ...dropped.map((s) => s.id),
+          ...moves.map((s) => s.id),
+          ...scheduleTimeUpdates.map((s) => s.id),
+        ]),
+      ];
+      for (const scheduleId of affectedScheduleIds) {
+        await googleCalendar.removeScheduleEventsSafely(scheduleId);
+      }
+
       await repository.update(id, {
         data: {
           ...data,
@@ -216,6 +233,9 @@ export function createAgendaService({ repository = agendaRepository, notifier = 
       assertCanEditAgenda(auth);
       const current = await findEvent(id);
       assertUpcoming(lastSlotOf(current));
+      for (const schedule of current.schedules) {
+        await googleCalendar.removeScheduleEventsSafely(schedule.id);
+      }
       await repository.delete(
         id,
         current.schedules.map((schedule) => schedule.id),

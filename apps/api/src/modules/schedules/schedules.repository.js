@@ -181,7 +181,7 @@ export const schedulesRepository = {
     await prisma.$transaction([
       prisma.credentialSchedule.updateMany({
         where: { scheduleId },
-        data: { reminderSentAt: null, confirmedAt: null, checkedInAt: null },
+        data: { reminderSentAt: null, confirmedAt: null, checkedInAt: null, googleCalendarEventId: null },
       }),
       prisma.schedule.update({ where: { id: scheduleId }, data: { attendanceNoticeSentAt: null } }),
     ]);
@@ -190,7 +190,7 @@ export const schedulesRepository = {
   async markDeclined(id) {
     const { count } = await prisma.credentialSchedule.updateMany({
       where: { id, changeStatus: { in: ["NONE", "REJECTED"] }, checkedInAt: null },
-      data: { changeStatus: "DECLINED", credentialChangeId: null, confirmedAt: null },
+      data: { changeStatus: "DECLINED", credentialChangeId: null, confirmedAt: null, googleCalendarEventId: null },
     });
     return count === 1;
   },
@@ -205,6 +205,7 @@ export const schedulesRepository = {
         confirmedAt: null,
         checkedInAt: null,
         reminderSentAt: null,
+        googleCalendarEventId: null,
       },
     });
   },
