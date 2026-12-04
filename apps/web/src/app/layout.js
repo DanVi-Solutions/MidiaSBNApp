@@ -53,6 +53,9 @@ export const metadata = {
     icon: { url: tabIcon.src, type: "image/svg+xml", sizes: "any" },
     apple: appleTouchIcon.src,
   },
+  verification: {
+    google: "MEl_-o2NAROU3Drb7yBy8gTLLvYrwIhF95H--eGZ7H4",
+  },
 };
 
 export const viewport = {
